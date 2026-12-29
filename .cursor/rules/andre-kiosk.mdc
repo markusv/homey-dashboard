@@ -10,6 +10,12 @@ Design `/andre` for a **Raspberry Pi 5** + official **7" Touch Display 2**: **72
 
 - CSS: `src/pages/Andre/Andre.css`, `max-width: 720px`
 - Shared UI (e.g. `SonosFocus`) must work in this portrait box: stacked player, not Stue’s landscape two-column overlay
-- Pi: `rpi@192.168.68.82`. Chromium opens `http://192.168.68.91/andre` at boot from systemd `dashboard.service` (same pattern as Entre). Fullscreen via `--start-fullscreen`. Do not add `--kiosk`
+- Pi: `rpi@192.168.68.82`. Chromium opens `http://192.168.68.91/andre` at boot from `~/.config/labwc/autostart`, which runs `~/Projects/startBrowserOnStartup.sh`. Do not add `--kiosk`
+- systemd `dashboard.service` still starts that script, but a launch with `INVOCATION_ID` set waits for the autostart Chromium and then sleeps. Starting Chromium from the system service leaves a normal window stuck on Loading
+- Launch Chromium on native Wayland (`--ozone-platform=wayland`). Do not set `DISPLAY=:0` in the start script: that forces XWayland, and labwc then ignores fullscreen. Export the session D-Bus (`unix:path=/run/user/$(id -u)/bus`)
+- In that script, wait until `labwc`, `wf-panel-pi`, `pcmanfm`, and the desktop portal are ready and `http://192.168.68.91/andre` responds before starting Chromium
+- Chromium `--start-fullscreen` is a post-show toggle. On Wayland that request can be ignored until the surface is activated, so a boot launch can stay maximized with the panel and tabs visible. `--start-maximized` is the official Raspberry Pi initial-state flag
+- Force fullscreen in `~/.config/labwc/rc.xml` with a window rule: `identifier="chromium*"` `type="normal"` and `ToggleFullscreen`. labwc 0.20.2 has no `SetFullscreen`. Do not also pass `--start-fullscreen`: Chromium would toggle fullscreen off after the rule applies. Raspberry Pi OS starts labwc with `--merge-config`, so this user rule is added to the system config
+- Use `--user-data-dir=/home/rpi/chrome-kiosk-profile` so a crashed boot session is not restored
 - Touch Display 2 must be in multitouch mode (`mouseEmulation="no"` in labwc). Mouse emulation makes a finger-drag select text in every site, so Chromium cannot scroll
 - Loads the app from the Stue server, same pattern as Entre. `npm run deploy` reboots this Pi after Stue is back so Chromium reloads `/andre`
