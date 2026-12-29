@@ -1668,6 +1668,23 @@ sl-button.andre-back-button::part(base) {
   background: transparent;
 }
 
+.andre-speaker-library-back {
+  display: block;
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.andre-speaker-section .sonos-favorites-container {
+  height: auto;
+  max-height: 420px;
+}
+
 .andre-speaker-flows {
   position: relative;
   z-index: 1;

@@ -8,6 +8,7 @@ import { registerTemperatureRoutes } from "./routes/temperature.js";
 import { registerWeatherRoutes } from "./routes/weather.js";
 import { registerDeparturesRoutes } from "./routes/departures.js";
 import { registerBriefingRoutes } from "./routes/briefing.js";
+import { registerMusicRoutes } from "./routes/music.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +33,7 @@ registerTemperatureRoutes(app);
 registerWeatherRoutes(app);
 registerDeparturesRoutes(app);
 registerBriefingRoutes(app);
+registerMusicRoutes(app);
 
 if (fs.existsSync(buildDir)) {
   app.use(express.static(buildDir));

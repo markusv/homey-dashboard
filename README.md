@@ -34,6 +34,15 @@ Server/API also accepts `HOMEY_TOKEN` (and the same `VITE_` / `REACT_APP_` names
 
 Optional: `HOMEY_ADDRESS` (default `http://192.168.68.80`), `PORT`.
 
+Music Assistant favorites (playlists, radio, albums, artists, tracks, podcasts, and genres) are fetched by the server only:
+
+```
+MUSIC_ASSISTANT_URL=http://192.168.68.82:8095
+MUSIC_ASSISTANT_TOKEN=...
+```
+
+Put both in the server `.env` on the Mac and on the Stue Pi. The token stays on the server.
+
 ## Verify after changes
 
 ```bash

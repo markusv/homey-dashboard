@@ -12,37 +12,57 @@ export const isMusicSpeaker = (device) => {
 
 export const getSpeakerKind = (device) => {
   const driverId = String(device?.driverId || "").toLowerCase();
-  if (driverId.includes("sonos")) return SPEAKER_KIND.SONOS;
-  if (driverId.includes("spotify")) return SPEAKER_KIND.SPOTIFY;
+  if (driverId.includes("musicassistant")) return SPEAKER_KIND.MUSIC_ASSISTANT;
   return SPEAKER_KIND.OTHER;
 };
 
 export const getMusicSpeakers = (devices) => {
   const list = Array.isArray(devices) ? devices : Object.values(devices || {});
 
-  return list.filter(isMusicSpeaker).sort((a, b) => {
-    const aIndex = SPEAKER_LIST_ORDER.indexOf(a.id);
-    const bIndex = SPEAKER_LIST_ORDER.indexOf(b.id);
-    const aOrder = aIndex === -1 ? SPEAKER_LIST_ORDER.length : aIndex;
-    const bOrder = bIndex === -1 ? SPEAKER_LIST_ORDER.length : bIndex;
-    if (aOrder !== bOrder) return aOrder - bOrder;
-    return (a.name || "").localeCompare(b.name || "", "nb");
-  });
+  return list
+    .filter(
+      (device) =>
+        isMusicSpeaker(device) && SPEAKER_LIST_ORDER.includes(device.id)
+    )
+    .sort(
+      (a, b) =>
+        SPEAKER_LIST_ORDER.indexOf(a.id) - SPEAKER_LIST_ORDER.indexOf(b.id)
+    );
 };
-
-export const getSpotifyPlayPlaylistCardId = (deviceId) =>
-  `homey:device:${deviceId}:play_playlist`;
 
 export const getSpeakerShareName = (part, deviceId) =>
   deviceId ? `speaker-${part}-${deviceId}` : undefined;
 
-export const getSpeakersHeaderTitle = ({
-  view,
-  selectedName,
-  selectedKind,
-}) => {
+const FAVORITE_PLAY_CARDS = {
+  playlist: ["play_playlist", "playlist"],
+  radio: ["play_radio_station", "station"],
+  album: ["play_album", "album"],
+  artist: ["play_artist", "artist"],
+  track: ["play_track", "track"],
+  podcast: ["play_podcast", "podcast"],
+  genre: ["play_genre", "genre"],
+};
+
+export const getMusicAssistantPlayRequest = (deviceId, item) => {
+  const [card, argName] =
+    FAVORITE_PLAY_CARDS[item?.mediaType] || FAVORITE_PLAY_CARDS.playlist;
+
+  return {
+    id: `homey:device:${deviceId}:${card}`,
+    args: {
+      [argName]: {
+        id: item?.id,
+        name: item?.name,
+        uri: item?.uri,
+        description: item?.description || "library",
+      },
+    },
+  };
+};
+
+export const getSpeakersHeaderTitle = ({ view, selectedName }) => {
   if (view === SPEAKERS_VIEW.LIBRARY) {
-    return selectedKind === SPEAKER_KIND.SONOS ? "Favoritter" : "Playlister";
+    return "Favoritter";
   }
   if (view === SPEAKERS_VIEW.PLAYER) {
     return selectedName || "Høyttaler";

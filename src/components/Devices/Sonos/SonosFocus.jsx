@@ -7,11 +7,8 @@ import { getHomey } from "../../../helpers/getHomey";
 import { getVolumeFromDevice } from "./helpers/getVolumeFromDevice";
 import { useVolume } from "./hooks/useVolume";
 import { useUpdateImageUrls } from "./hooks/useUpdateImageUrls";
-import { SonosFavorites } from "./SonosFavorites";
 import DefaultAlbumArt from "./assets/default_album_art.png";
 import { ShuffleIcon } from "./assets/ShuffleIcon";
-import { SPEAKER_KIND } from "../Speakers/Speakers.constants";
-import { getSpeakerKind } from "../Speakers/Speakers.helpers";
 import { getTransportControls } from "./helpers/getTransportControls";
 import "./sonos.css";
 
@@ -32,7 +29,6 @@ export const SonosFocus = ({
   const [fetchedDevice, setSonosDevice] = useGetDevice(deviceId);
   const sonosDevice =
     fetchedDevice || (knownDevice?.id === deviceId ? knownDevice : undefined);
-  const [showFavorites, setShowFavorites] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const artist = sonosDevice?.capabilitiesObj?.["speaker_artist"]?.value;
   const track = sonosDevice?.capabilitiesObj?.["speaker_track"]?.value ?? "";
@@ -40,11 +36,7 @@ export const SonosFocus = ({
   const isShuffle = sonosDevice?.capabilitiesObj?.["speaker_shuffle"]?.value;
   const transport = getTransportControls(sonosDevice);
   const { isPlaying } = transport;
-  const speakerKind = getSpeakerKind(sonosDevice);
-  const isSonos =
-    speakerKind === SPEAKER_KIND.SONOS || deviceId === SONOS_KITCHEN_ID;
-  const isSpotify = speakerKind === SPEAKER_KIND.SPOTIFY;
-  const showLibraryButton = Boolean(onShowLibrary) || isSonos;
+  const showLibraryButton = Boolean(onShowLibrary);
   const imageRef = useRef();
   const containerRef = useRef();
   const imageUrl = useUpdateImageUrls(
@@ -63,7 +55,7 @@ export const SonosFocus = ({
     setVolume(getVolumeFromDevice(sonosDevice));
   }, [actualId]);
 
-  // Album art lives on device.images; refresh when the track changes (Spotify Connect).
+  // Album art lives on device.images; refresh when the track changes.
   useEffect(() => {
     if (!deviceId || track === undefined) return undefined;
     let cancelled = false;
@@ -126,24 +118,6 @@ export const SonosFocus = ({
     setSpeakerCapability("speaker_playing", playback);
   };
 
-  const onFavoriteClick = async (favorite) => {
-    const homeyApi = await getHomey();
-    await homeyApi.flow.runFlowCardAction({
-      uri: "homey:manager:flow",
-      id: `homey:device:${deviceId}:cloud_play_sonos_favorite`,
-      args: { favorite },
-    });
-    setShowFavorites(false);
-  };
-
-  const onShowFavoriteToggle = () => {
-    if (onShowLibrary) {
-      onShowLibrary();
-      return;
-    }
-    setShowFavorites(!showFavorites);
-  };
-
   const hasNowPlaying = Boolean(trackName) || isPlaying === true;
   const waitingForDevice = !sonosDevice && Boolean(initialCoverUrl);
   const displayedArt =
@@ -163,18 +137,6 @@ export const SonosFocus = ({
     onBackgroundUrlChange(backgroundUrl);
     return undefined;
   }, [backgroundUrl, onBackgroundUrlChange]);
-
-  if (showFavorites) {
-    return (
-      <SonosFavorites
-        close={() => {
-          setShowFavorites(false);
-        }}
-        onFavoriteClick={onFavoriteClick}
-        deviceId={deviceId}
-      />
-    );
-  }
 
   const cover = (
     <div className="sonos-playing-image-container">
@@ -265,8 +227,8 @@ export const SonosFocus = ({
               <button
                 type="button"
                 className="sonos-favorite-button"
-                aria-label={isSpotify ? "Playlister" : "Favoritter"}
-                onClick={onShowFavoriteToggle}
+                aria-label="Favoritter"
+                onClick={onShowLibrary}
               />
             )}
           </div>

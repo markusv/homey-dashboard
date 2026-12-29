@@ -8,7 +8,6 @@ import React, {
 import { flushSync } from "react-dom";
 import { FocusedElement } from "../../Focus/FocusedElement/FocusedElement";
 import { SonosFocus } from "../Sonos/SonosFocus";
-import { SonosFavorites } from "../Sonos/SonosFavorites";
 import { getHomey } from "../../../helpers/getHomey";
 import {
   SPEAKER_KIND,
@@ -23,19 +22,9 @@ import {
 } from "./Speakers.helpers";
 import { getDeviceAlbumArtUrl } from "../Sonos/helpers/getDeviceAlbumArtUrl";
 import { SpeakerList } from "./SpeakerList";
-import { SpotifyPlaylists } from "./SpotifyPlaylists";
-import { prefetchSonosFavorites } from "../Sonos/hooks/useGetFavoritees";
-import { prefetchSpotifyPlaylists } from "./hooks/useGetSpotifyPlaylists";
+import { MusicAssistantFavorites } from "./MusicAssistantFavorites";
+import { prefetchMusicAssistantFavorites } from "./hooks/useGetMusicAssistantFavorites";
 import "./speakers.css";
-
-const playSonosFavorite = async (deviceId, favorite) => {
-  const homeyApi = await getHomey();
-  await homeyApi.flow.runFlowCardAction({
-    uri: "homey:manager:flow",
-    id: `homey:device:${deviceId}:cloud_play_sonos_favorite`,
-    args: { favorite },
-  });
-};
 
 const speakersViewTransition = {
   enter: {
@@ -85,11 +74,14 @@ export const SpeakersFocus = ({
   }, []);
 
   useEffect(() => {
-    getMusicSpeakers(devices).forEach((speaker) => {
-      const kind = getSpeakerKind(speaker);
-      if (kind === SPEAKER_KIND.SONOS) prefetchSonosFavorites(speaker.id);
-      if (kind === SPEAKER_KIND.SPOTIFY) prefetchSpotifyPlaylists(speaker.id);
-    });
+    const speakers = getMusicSpeakers(devices);
+    if (
+      speakers.some(
+        (speaker) => getSpeakerKind(speaker) === SPEAKER_KIND.MUSIC_ASSISTANT
+      )
+    ) {
+      prefetchMusicAssistantFavorites();
+    }
   }, [devices]);
 
   const speakers = getMusicSpeakers(devices);
@@ -104,13 +96,10 @@ export const SpeakersFocus = ({
           selected,
           selected?.capabilitiesObj?.speaker_track?.value
         );
-  const hasLibrary =
-    selectedKind === SPEAKER_KIND.SONOS ||
-    selectedKind === SPEAKER_KIND.SPOTIFY;
+  const hasLibrary = selectedKind === SPEAKER_KIND.MUSIC_ASSISTANT;
   const title = getSpeakersHeaderTitle({
     view,
     selectedName,
-    selectedKind,
   });
 
   const navigate = (nextView, type, nextId, coverUrl) => {
@@ -204,23 +193,12 @@ export const SpeakersFocus = ({
         ) : null}
         {view === SPEAKERS_VIEW.LIBRARY && selectedId && hasLibrary ? (
           <SpeakersPane>
-            {selectedKind === SPEAKER_KIND.SONOS ? (
-              <SonosFavorites
-                embedded
-                deviceId={selectedId}
-                onFavoriteClick={async (favorite) => {
-                  await playSonosFavorite(selectedId, favorite);
-                  navigate(SPEAKERS_VIEW.PLAYER, SPEAKERS_TRANSITION.BACK);
-                }}
-              />
-            ) : (
-              <SpotifyPlaylists
-                deviceId={selectedId}
-                onPlaylistClick={() =>
-                  navigate(SPEAKERS_VIEW.PLAYER, SPEAKERS_TRANSITION.BACK)
-                }
-              />
-            )}
+            <MusicAssistantFavorites
+              deviceId={selectedId}
+              onPlaylistClick={() =>
+                navigate(SPEAKERS_VIEW.PLAYER, SPEAKERS_TRANSITION.BACK)
+              }
+            />
           </SpeakersPane>
         ) : null}
       </div>

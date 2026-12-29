@@ -10,15 +10,16 @@ export const SPEAKERS_TRANSITION = {
 };
 
 export const SPEAKER_KIND = {
-  SONOS: "sonos",
-  SPOTIFY: "spotify",
+  MUSIC_ASSISTANT: "music-assistant",
   OTHER: "other",
 };
 
-/** Stue list order: Kjøkken, Fabians rom, Stue, Loft. Unknown speakers follow. */
+/** Stue list: only these Music Assistant speakers, in this order. */
 export const SPEAKER_LIST_ORDER = [
-  "ac98800b-cc10-4d6d-816e-9d8c320593b4", // Sonos Kjøkken
-  "8fd650ed-38d4-469f-b084-cdab2aac75e1", // Fabians rom
-  "be9cdbf9-01b2-4090-a351-5a0508094d03", // Sonos Stue
-  "554b8fae-7247-42cf-875e-748fd56408d8", // Loft
+  "ae8381c7-e1e1-4635-b697-0efa8ff68718", // Kjøkken MA
+  "1e988d65-cad6-4360-b13e-494786a69b94", // Fabians Høyttaler MA
+  "17cb828e-43ac-4d37-80b3-0a8060d23815", // Stue MA
+  "886fca5c-2136-43fc-8a5b-fa32c0d31dc0", // Loft MA
+  "6852855c-2496-497b-85ac-016ab8779c32", // Adrians Høyttaler MA
+  "31698ff3-5b05-4ef1-a535-5f1ae1d964ba", // Hovedbad MA
 ];
