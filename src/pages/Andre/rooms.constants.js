@@ -5,8 +5,9 @@
  * - temperatureDeviceId — live temp on card + Insights chart in detail
  * - airQualityDeviceId — optional override; otherwise temp sensor first, then first
  *   air-quality device in homeyZoneId (by name)
- * - primaryLightDeviceId — on/off status, dim level display, and color UI (+ color commands).
- *   Dim slider still commands every discovered light with `dim`.
+ * - primaryLightDeviceId — on/off status, dim level display, and color shown in the room.
+ *   Dim slider commands every discovered light with `dim`. Color commands every
+ *   discovered light with `light_hue`.
  * - excludedLightDeviceIds — never discovered (e.g. Zigbee dimmer behind Hue, or lights
  *   Homey flows already mirror from another device)
  * - includeChildZoneLights — also discover lights in Homey child zones

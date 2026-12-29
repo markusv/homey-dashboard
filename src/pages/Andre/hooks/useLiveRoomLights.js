@@ -76,8 +76,10 @@ export const useLiveRoomLights = (devices, room, zones) => {
   const statusLights = primary ? [primary] : lights;
   const on = areLightsOn(lights, room);
   const supportsDim = lightsSupportCapability(statusLights, "dim");
-  const supportsColor = lightsSupportCapability(statusLights, "light_hue");
-  const color = getLightGroupColor(statusLights);
+  const supportsColor = lightsSupportCapability(lights, "light_hue");
+  const color = getLightGroupColor(
+    lightsSupportCapability(statusLights, "light_hue") ? statusLights : lights
+  );
   const dim = getAverageDim(lights, room);
 
   const toggleLights = useCallback(async () => {
@@ -120,18 +122,12 @@ export const useLiveRoomLights = (devices, room, zones) => {
       const homeyColor = cssHexToHomey(hex);
       if (!homeyColor) return;
 
-      const primaryLight = getPrimaryLight(lights, room);
-      const hueTargets = primaryLight?.capabilities?.includes("light_hue")
-        ? [primaryLight]
-        : lightsWithCapability(lights, "light_hue");
-      const satTargets = primaryLight?.capabilities?.includes(
-        "light_saturation"
-      )
-        ? [primaryLight]
-        : lightsWithCapability(lights, "light_saturation");
-      const modeTargets = primaryLight?.capabilities?.includes("light_mode")
-        ? [primaryLight]
-        : lightsWithCapability(lights, "light_mode");
+      const hueTargets = lightsWithCapability(lights, "light_hue");
+      const satTargets = lightsWithCapability(lights, "light_saturation");
+      const modeTargets = lightsWithCapability(lights, "light_mode");
+      if (!hueTargets.length && !satTargets.length && !modeTargets.length) {
+        return;
+      }
 
       const commandIds = new Set(
         [...hueTargets, ...satTargets, ...modeTargets].map((light) => light.id)
@@ -180,7 +176,7 @@ export const useLiveRoomLights = (devices, room, zones) => {
         );
       });
     },
-    [lights, room, run]
+    [lights, run]
   );
 
   return {
