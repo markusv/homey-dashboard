@@ -1,6 +1,6 @@
 # Homey dashboard — codebase map
 
-Last updated: 2026-12-29. Prefer reading this file over broad codebase exploration when adding dashboards or Homey features.
+Last updated: 2026-12-31. Prefer reading this file over broad codebase exploration when adding dashboards or Homey features.
 
 ## Stack
 
@@ -52,14 +52,14 @@ Zones: used on `/andre` via `room.homeyZoneId` + device `zone`. Stue/Entre use h
 
 ## Homey (server)
 
-| File                               | Role                      |
-| ---------------------------------- | ------------------------- |
-| `src/server/homeyClient.js`        | Server HomeyAPI           |
-| `src/server/insights.js`           | `bucketHourlyPoints`      |
-| `src/server/routes/temperature.js` | Insights temperature      |
-| `src/server/routes/weather.js`     | MET Norway forecast cache |
-| `src/server/routes/briefing.js`    | Proxy to HomeOS briefings |
-| `src/server/routes/music.js`       | Music Assistant favorites |
+| File                               | Role                                                          |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `src/server/homeyClient.js`        | Server HomeyAPI                                               |
+| `src/server/insights.js`           | `bucketHourlyPoints`                                          |
+| `src/server/routes/temperature.js` | Insights temperature                                          |
+| `src/server/routes/weather.js`     | MET Norway forecast cache                                     |
+| `src/server/routes/briefing.js`    | Proxy to HomeOS briefings                                     |
+| `src/server/routes/music.js`       | Music Assistant favorites, playlist tracks, and speaker queue |
 
 ### Briefings (HomeOS)
 
@@ -72,6 +72,10 @@ Stue `/` shows **Lys av** at the end of Stemninger, then **Morgendagen** and **U
 ### Music Assistant favorites
 
 Stue and `/andre` speaker libraries for a Music Assistant player show Music Assistant favorites the Homey app can play: playlists, radio, albums, artists, tracks, podcasts, and genres. Audiobooks are not included; this Homey app has no play-audiobook card. The browser calls `GET /api/read/music/favorites`. The Stue Express server posts each `music/<type>s/library_items` command with `{ favorite: true }` to Music Assistant (`MUSIC_ASSISTANT_URL`, default `http://192.168.68.82:8095`) using `MUSIC_ASSISTANT_TOKEN`. Both belong in the server `.env` on the Mac and on the Stue Pi. The token is not sent to the browser. Covers use the item’s public image URL, or Music Assistant `/imageproxy/<proxy_id>` when the image is local. A tap plays the item on the selected Homey speaker through the matching flow card (`play_playlist`, `play_radio_station`, and the album, artist, track, podcast, and genre cards). The list is cached for 5 minutes.
+
+`/andre` playlist detail calls `GET /api/read/music/playlist-tracks?id=&provider=` (`provider` defaults to `library`). The server posts `music/playlists/playlist_tracks` and returns `{ tracks }` with name, artist, duration, cover, and the ids needed for `play_track`. Tracks are cached for 5 minutes.
+
+The `/andre` player shows the active playlist under Favoritter when Music Assistant `player_queues/get` has a playlist source. `GET /api/read/music/queue?deviceId=` resolves the Homey speaker’s `data.id`, reads that queue, and returns the playlist tracks when a playlist is playing. Otherwise it falls back to `player_queues/items` (pages of 500, max 2000). The playback list is cached for 10 seconds. A tap on a playlist track plays it through the Homey `play_track` card. A tap on a queue-only row posts `POST /api/music/queue/play?deviceId=&index=` which calls `player_queues/play_index`.
 
 ### Temperature API
 
@@ -122,7 +126,7 @@ Response shape: `{ current, points, unit, range, … }`.
 - `/andre` Handlinger: light toggle, optional `fanDeviceId` toggle (spinning icon when on), blinds, flows, vacuum
 - `/andre` heat pump: optional `heatPumpDeviceId` in room detail — on/off, heating/cooling, setpoint slider, fan speed, powerful (Daikin OneCTA)
 - `/andre` overview: `overviewActions` under room grid (e.g. Kveldskos, Støvsug)
-- `/andre` speaker detail: optional `speakerFlows` under the player (e.g. Spill lydbok / Spill musikk)
+- `/andre` room detail: bottom tabs **Rom** (default), **Klima**, and **Musikk** when the room has `speakerDeviceId`. Room photo and accent from `roomThemes`. Opening a room from the overview uses the same slide transition as the tabs; Back slides the other way. Musikk opens the player when a track is loaded, otherwise Favorites. Favorites are the mixed Music Assistant list (playlists, radio, and other playable types). A playlist opens a track list; radio and other non-playlist favorites play immediately. The player stays fixed; the active playlist (or queue fallback) under Favoritter is the part that scrolls.
 
 ## Blinds / rullegardiner
 

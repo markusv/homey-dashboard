@@ -12,7 +12,6 @@
  *   Homey flows already mirror from another device)
  * - includeChildZoneLights — also discover lights in Homey child zones
  * - flows[].showOnRoomCard — also show this handling as an icon on the room overview card
- * - speakerFlows — flow buttons shown under the speaker player in room detail
  * - fanDeviceId — toggle fan (onoff) in Handlinger, with spinning icon when on
  * - heatPumpDeviceId — Daikin/AC controls in room detail (on/off, mode, setpoint, fan, powerful)
  *
@@ -84,34 +83,12 @@ export const rooms = [
       "6f6f9699-91c0-46d9-9642-8ab05fd9be3b",
     ],
     speakerDeviceId: "6852855c-2496-497b-85ac-016ab8779c32",
-    speakerFlows: [
-      {
-        id: "699d0dd6-5e2b-423d-b323-2dbfa884afd0",
-        label: "Spill lydbok",
-        icon: "book",
-      },
-      {
-        id: "699d0dd6-5e2b-423d-b323-2dbfa884afd0",
-        label: "Spill musikk",
-        icon: "music-note-beamed",
-      },
-    ],
     flows: [
       {
         id: "649d042a-4bf9-4a73-976b-ccced03b5a61",
         label: "Sovemodus",
         icon: "moon",
         showOnRoomCard: true,
-      },
-      {
-        id: "699d0dd6-5e2b-423d-b323-2dbfa884afd0",
-        label: "Spill lydbok",
-        icon: "book",
-      },
-      {
-        id: "699d0dd6-5e2b-423d-b323-2dbfa884afd0",
-        label: "Spill musikk",
-        icon: "music-note-beamed",
       },
     ],
   },
@@ -126,34 +103,12 @@ export const rooms = [
       "8d468312-7022-4ee1-8359-6d175d6c6543",
     ],
     speakerDeviceId: "1e988d65-cad6-4360-b13e-494786a69b94",
-    speakerFlows: [
-      {
-        id: "47faf8f7-7b06-4344-95aa-614d7dddc4e3",
-        label: "Spill lydbok",
-        icon: "book",
-      },
-      {
-        id: "78f78afa-508d-42fc-bff6-3e941917ed17",
-        label: "Spill musikk",
-        icon: "music-note-beamed",
-      },
-    ],
     flows: [
       {
         id: "4c0a1930-cdf3-489e-87d7-d14f3b62d419",
         label: "Sovemodus",
         icon: "moon",
         showOnRoomCard: true,
-      },
-      {
-        id: "47faf8f7-7b06-4344-95aa-614d7dddc4e3",
-        label: "Spill lydbok",
-        icon: "book",
-      },
-      {
-        id: "78f78afa-508d-42fc-bff6-3e941917ed17",
-        label: "Spill musikk",
-        icon: "music-note-beamed",
       },
     ],
   },

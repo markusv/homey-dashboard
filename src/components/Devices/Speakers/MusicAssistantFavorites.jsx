@@ -8,7 +8,11 @@ import {
   useGetMusicAssistantFavorites,
 } from "./hooks/useGetMusicAssistantFavorites";
 
-const MusicAssistantFavoritesList = ({ deviceId, onPlaylistClick }) => {
+const MusicAssistantFavoritesList = ({
+  deviceId,
+  onPlaylistClick,
+  onItemClick,
+}) => {
   const initial = useGetMusicAssistantFavorites();
   const [result, setResult] = useState(initial);
   const [playError, setPlayError] = useState();
@@ -26,6 +30,11 @@ const MusicAssistantFavoritesList = ({ deviceId, onPlaylistClick }) => {
   }, [initial]);
 
   const onClick = async (item) => {
+    if (onItemClick) {
+      onItemClick(item);
+      return;
+    }
+
     setPlayError(undefined);
     try {
       await playMusicAssistantFavorite(deviceId, item);

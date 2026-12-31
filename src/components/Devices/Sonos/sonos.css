@@ -124,7 +124,9 @@
 .sonos-pause,
 .sonos-play,
 .sonos-next,
-.sonos-prev {
+.sonos-prev,
+.sonos-shuffle,
+.sonos-favorite-button {
   border: none;
   background-color: transparent;
   background-repeat: no-repeat;
@@ -202,8 +204,8 @@
 }
 
 .sonos-shuffle-icon {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
 }
 
 .sonos-shuffle-on {

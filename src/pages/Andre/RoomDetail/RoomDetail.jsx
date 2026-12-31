@@ -1,18 +1,46 @@
-import React from "react";
+import React, {
+  addTransitionType,
+  startTransition,
+  useMemo,
+  useState,
+  ViewTransition,
+} from "react";
 import { SlButton } from "@shoelace-style/shoelace/dist/react";
+import { useGetDevice } from "../../../components/Devices/helpers/useGetDevice";
+import { useMakeCapabilityInstance } from "../../../components/Devices/helpers/useMakeCapabilityInstance";
 import { useLiveRoomLights } from "../hooks/useLiveRoomLights";
 import { useLiveRoomBlinds } from "../hooks/useLiveRoomBlinds";
 import { useLiveAirQuality } from "../hooks/useLiveAirQuality";
+import { getRoomTabs } from "../helpers/getRoomTabs";
 import { FlowsSection } from "./FlowsSection/FlowsSection";
 import { TemperatureSection } from "./TemperatureSection/TemperatureSection";
 import { AirQualitySection } from "./AirQualitySection/AirQualitySection";
 import { HeatPumpSection } from "./HeatPumpSection/HeatPumpSection";
 import { LightsSection } from "./LightsSection/LightsSection";
-import { SpeakerSection } from "./SpeakerSection/SpeakerSection";
+import { MusicTab } from "./MusicTab/MusicTab";
+import { RoomTabBar } from "./RoomTabBar/RoomTabBar";
+import { ROOM_TAB, ROOM_TAB_TRANSITION } from "./RoomDetail.constants";
 import { roomThemes } from "../rooms.constants";
 
+const roomTabTransition = {
+  enter: {
+    [ROOM_TAB_TRANSITION.FORWARD]: "andre-room-tab-enter-forward",
+    [ROOM_TAB_TRANSITION.BACK]: "andre-room-tab-enter-back",
+  },
+  exit: {
+    [ROOM_TAB_TRANSITION.FORWARD]: "andre-room-tab-exit-forward",
+    [ROOM_TAB_TRANSITION.BACK]: "andre-room-tab-exit-back",
+  },
+};
+
+const tabIndex = (tabs, tabId) => tabs.findIndex((tab) => tab.id === tabId);
+
 export const RoomDetail = ({ room, devices, zones, onBack }) => {
-  const accent = roomThemes[room.id]?.accent || "#a78bfa";
+  const theme = roomThemes[room.id] || {};
+  const accent = theme.accent || "#a78bfa";
+  const tabs = useMemo(() => getRoomTabs(room), [room]);
+  const [activeTab, setActiveTab] = useState(ROOM_TAB.ROOM);
+  const [musicArtUrl, setMusicArtUrl] = useState();
   const lightState = useLiveRoomLights(devices, room, zones);
   const blindState = useLiveRoomBlinds(devices, room);
   const {
@@ -20,12 +48,40 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
     readings,
     overallStatus,
   } = useLiveAirQuality(devices, room);
+  const [speaker, setSpeaker] = useGetDevice(room.speakerDeviceId);
+  useMakeCapabilityInstance(speaker, setSpeaker, "speaker_playing");
+  const musicPlaying =
+    speaker?.capabilitiesObj?.speaker_playing?.value === true;
+  const showMusicArt = activeTab === ROOM_TAB.MUSIC && Boolean(musicArtUrl);
+
+  const changeTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    const direction =
+      tabIndex(tabs, nextTab) > tabIndex(tabs, activeTab)
+        ? ROOM_TAB_TRANSITION.FORWARD
+        : ROOM_TAB_TRANSITION.BACK;
+    startTransition(() => {
+      addTransitionType(direction);
+      setActiveTab(nextTab);
+    });
+  };
 
   return (
     <div
       className="andre-room-detail"
-      style={{ "--andre-room-accent": accent }}
+      style={{
+        "--andre-room-accent": accent,
+        ...(theme.background
+          ? { "--andre-room-bg": `url(${theme.background})` }
+          : {}),
+        ...(showMusicArt ? { "--andre-music-art": `url(${musicArtUrl})` } : {}),
+      }}
     >
+      <div className="andre-room-detail-bg" aria-hidden="true" />
+      {showMusicArt ? (
+        <div className="andre-room-detail-art" aria-hidden="true" />
+      ) : null}
+
       <header className="andre-room-detail-header">
         <SlButton
           size="large"
@@ -40,36 +96,60 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
       </header>
 
       <div className="andre-room-detail-body">
-        <FlowsSection
-          flows={room.flows}
-          vacuumDeviceId={room.vacuumDeviceId}
-          fanDeviceId={room.fanDeviceId}
-          lightState={lightState}
-          blindState={blindState}
-        />
+        <ViewTransition
+          key={activeTab}
+          {...roomTabTransition}
+          default="none"
+          update="none"
+        >
+          <div className="andre-room-tab-pane">
+            {activeTab === ROOM_TAB.ROOM && (
+              <>
+                <FlowsSection
+                  flows={room.flows}
+                  vacuumDeviceId={room.vacuumDeviceId}
+                  fanDeviceId={room.fanDeviceId}
+                  lightState={lightState}
+                  blindState={blindState}
+                />
+                <LightsSection lightState={lightState} />
+              </>
+            )}
 
-        {room.heatPumpDeviceId && (
-          <HeatPumpSection deviceId={room.heatPumpDeviceId} />
-        )}
+            {activeTab === ROOM_TAB.CLIMATE && (
+              <>
+                {room.heatPumpDeviceId && (
+                  <HeatPumpSection deviceId={room.heatPumpDeviceId} />
+                )}
+                {room.temperatureDeviceId && (
+                  <TemperatureSection
+                    deviceId={room.temperatureDeviceId}
+                    co2DeviceId={airQualityDeviceId}
+                  />
+                )}
+                <AirQualitySection
+                  readings={readings}
+                  overallStatus={overallStatus}
+                />
+              </>
+            )}
 
-        {room.temperatureDeviceId && (
-          <TemperatureSection
-            deviceId={room.temperatureDeviceId}
-            co2DeviceId={airQualityDeviceId}
-          />
-        )}
-
-        <AirQualitySection readings={readings} overallStatus={overallStatus} />
-
-        <LightsSection lightState={lightState} />
-
-        {room.speakerDeviceId && (
-          <SpeakerSection
-            deviceId={room.speakerDeviceId}
-            flows={room.speakerFlows}
-          />
-        )}
+            {activeTab === ROOM_TAB.MUSIC && room.speakerDeviceId && (
+              <MusicTab
+                deviceId={room.speakerDeviceId}
+                onPlayerArtChange={setMusicArtUrl}
+              />
+            )}
+          </div>
+        </ViewTransition>
       </div>
+
+      <RoomTabBar
+        tabs={tabs}
+        activeTab={activeTab}
+        onChange={changeTab}
+        musicPlaying={musicPlaying}
+      />
     </div>
   );
 };

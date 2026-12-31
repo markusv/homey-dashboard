@@ -20,6 +20,13 @@ let cache = {
 
 let inFlight = null;
 
+const playlistTracksCache = new Map();
+const queueCache = new Map();
+const queuePlaybackCache = new Map();
+const QUEUE_PAGE_SIZE = 500;
+const QUEUE_MAX_ITEMS = 2000;
+const QUEUE_CACHE_TTL_MS = 10_000;
+
 export const musicAssistantBaseUrl = (
   url = process.env.MUSIC_ASSISTANT_URL
 ) => {
@@ -73,6 +80,81 @@ export const sortFavoritePlaylists = (playlists) =>
   [...(playlists || [])].sort((a, b) =>
     String(a?.name || "").localeCompare(String(b?.name || ""), "nb")
   );
+
+export const mapQueuePlaylist = (queue, baseUrl) => {
+  const sources = Array.isArray(queue?.sources) ? queue.sources : [];
+  for (const source of sources) {
+    if (source?.media_type === "playlist" && source?.name) {
+      return mapFavoritePlaylist(source, baseUrl, "playlist");
+    }
+  }
+  return undefined;
+};
+
+export const getPlaylistTrackArtist = (track) =>
+  (Array.isArray(track?.artists) ? track.artists : [])
+    .map((artist) => (typeof artist === "string" ? artist : artist?.name))
+    .filter(Boolean)
+    .join(", ");
+
+export const mapPlaylistTrack = (track, baseUrl) => {
+  if (!track?.name) return undefined;
+
+  return {
+    id: String(track.item_id || track.id || track.uri || track.name),
+    name: track.name,
+    uri: track.uri,
+    mediaType: "track",
+    description: track.provider || "library",
+    artist: getPlaylistTrackArtist(track),
+    duration: typeof track.duration === "number" ? track.duration : null,
+    image: getFavoritePlaylistImageUrl(track, baseUrl),
+  };
+};
+
+export const mapPlaylistTracks = (tracks, baseUrl) =>
+  (Array.isArray(tracks) ? tracks : [])
+    .map((track) => mapPlaylistTrack(track, baseUrl))
+    .filter(Boolean);
+
+export const mapQueueItem = (item, baseUrl, index) => {
+  const media = item?.media_item || item;
+  const mapped = mapPlaylistTrack(
+    {
+      ...media,
+      name: media?.name || item?.name,
+      duration:
+        typeof media?.duration === "number" ? media.duration : item?.duration,
+    },
+    baseUrl
+  );
+  if (!mapped) return undefined;
+
+  const queueImage =
+    typeof item?.image === "string"
+      ? item.image
+      : getFavoritePlaylistImageUrl(
+          { metadata: { images: item?.image ? [item.image] : [] } },
+          baseUrl
+        );
+
+  return {
+    ...mapped,
+    image: mapped.image || queueImage,
+    index:
+      typeof item?.sort_index === "number"
+        ? item.sort_index
+        : typeof item?.index === "number" && item.index > 0
+          ? item.index
+          : index,
+    queueItemId: item?.queue_item_id,
+  };
+};
+
+export const mapQueueItems = (items, baseUrl) =>
+  (Array.isArray(items) ? items : [])
+    .map((item, index) => mapQueueItem(item, baseUrl, index))
+    .filter(Boolean);
 
 const musicAssistantToken = () => process.env.MUSIC_ASSISTANT_TOKEN || "";
 
@@ -157,4 +239,301 @@ export const getFavoritePlaylists = async (options = {}) => {
     }
     throw error;
   }
+};
+
+const playlistTracksCacheKey = (itemId, provider) =>
+  `${provider || "library"}:${itemId}`;
+
+export const fetchPlaylistTracks = async ({
+  itemId,
+  provider = "library",
+  fetchImpl = fetch,
+  baseUrl = musicAssistantBaseUrl(),
+  token = musicAssistantToken(),
+} = {}) => {
+  if (!token) {
+    const error = new Error("Missing MUSIC_ASSISTANT_TOKEN");
+    error.status = 503;
+    throw error;
+  }
+
+  if (!itemId) {
+    const error = new Error("Missing playlist id");
+    error.status = 400;
+    throw error;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FAVORITES_TIMEOUT_MS);
+
+  try {
+    const response = await fetchImpl(`${baseUrl}/api`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message_id: `playlist-tracks-${itemId}`,
+        command: "music/playlists/playlist_tracks",
+        args: {
+          item_id: String(itemId),
+          provider_instance_id_or_domain: provider || "library",
+        },
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const error = new Error(
+        `Music Assistant playlist tracks request failed with ${response.status}`
+      );
+      error.status = 502;
+      throw error;
+    }
+
+    const tracks = mapPlaylistTracks(await response.json(), baseUrl);
+    playlistTracksCache.set(playlistTracksCacheKey(itemId, provider), {
+      tracks,
+      fetchedAt: Date.now(),
+    });
+    return tracks;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export const getPlaylistTracks = async ({
+  itemId,
+  provider = "library",
+  ...options
+} = {}) => {
+  const key = playlistTracksCacheKey(itemId, provider);
+  const cached = playlistTracksCache.get(key);
+  const isFresh =
+    cached?.tracks &&
+    cached.fetchedAt != null &&
+    Date.now() - cached.fetchedAt < CACHE_TTL_MS;
+
+  if (isFresh) return cached.tracks;
+
+  try {
+    return await fetchPlaylistTracks({ itemId, provider, ...options });
+  } catch (error) {
+    if (cached?.tracks) {
+      console.warn(
+        "[music] Music Assistant playlist tracks refresh failed; serving stale tracks:",
+        error.message || error
+      );
+      return cached.tracks;
+    }
+    throw error;
+  }
+};
+
+const musicAssistantRequest = async ({
+  command,
+  args,
+  fetchImpl = fetch,
+  baseUrl = musicAssistantBaseUrl(),
+  token = musicAssistantToken(),
+  timeoutMs = FAVORITES_TIMEOUT_MS,
+} = {}) => {
+  if (!token) {
+    const error = new Error("Missing MUSIC_ASSISTANT_TOKEN");
+    error.status = 503;
+    throw error;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetchImpl(`${baseUrl}/api`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message_id: command,
+        command,
+        args,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const error = new Error(
+        `Music Assistant ${command} request failed with ${response.status}`
+      );
+      error.status = 502;
+      throw error;
+    }
+
+    return response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export const fetchQueueItems = async ({
+  queueId,
+  fetchImpl = fetch,
+  baseUrl = musicAssistantBaseUrl(),
+  token = musicAssistantToken(),
+} = {}) => {
+  if (!queueId) {
+    const error = new Error("Missing queue id");
+    error.status = 400;
+    throw error;
+  }
+
+  const items = [];
+  let offset = 0;
+
+  while (items.length < QUEUE_MAX_ITEMS) {
+    const page = await musicAssistantRequest({
+      command: "player_queues/items",
+      args: {
+        queue_id: queueId,
+        limit: QUEUE_PAGE_SIZE,
+        offset,
+      },
+      fetchImpl,
+      baseUrl,
+      token,
+    });
+    const rows = Array.isArray(page) ? page : [];
+    items.push(...rows);
+    if (rows.length < QUEUE_PAGE_SIZE) break;
+    offset += QUEUE_PAGE_SIZE;
+  }
+
+  const tracks = mapQueueItems(items.slice(0, QUEUE_MAX_ITEMS), baseUrl);
+  queueCache.set(queueId, { tracks, fetchedAt: Date.now() });
+  return tracks;
+};
+
+export const getQueueItems = async ({ queueId, ...options } = {}) => {
+  const cached = queueCache.get(queueId);
+  const isFresh =
+    cached?.tracks &&
+    cached.fetchedAt != null &&
+    Date.now() - cached.fetchedAt < QUEUE_CACHE_TTL_MS;
+
+  if (isFresh) return cached.tracks;
+
+  try {
+    return await fetchQueueItems({ queueId, ...options });
+  } catch (error) {
+    if (cached?.tracks) {
+      console.warn(
+        "[music] Music Assistant queue refresh failed; serving stale queue:",
+        error.message || error
+      );
+      return cached.tracks;
+    }
+    throw error;
+  }
+};
+
+export const fetchQueuePlayback = async ({
+  queueId,
+  fetchImpl = fetch,
+  baseUrl = musicAssistantBaseUrl(),
+  token = musicAssistantToken(),
+} = {}) => {
+  if (!queueId) {
+    const error = new Error("Missing queue id");
+    error.status = 400;
+    throw error;
+  }
+
+  const queue = await musicAssistantRequest({
+    command: "player_queues/get",
+    args: { queue_id: queueId },
+    fetchImpl,
+    baseUrl,
+    token,
+  });
+  const playlist = mapQueuePlaylist(queue, baseUrl);
+
+  if (playlist) {
+    const tracks = await getPlaylistTracks({
+      itemId: playlist.id,
+      provider: playlist.description,
+      fetchImpl,
+      baseUrl,
+      token,
+    });
+    const playback = { tracks, playlist, listKind: "playlist" };
+    queuePlaybackCache.set(queueId, { playback, fetchedAt: Date.now() });
+    return playback;
+  }
+
+  const tracks = await fetchQueueItems({
+    queueId,
+    fetchImpl,
+    baseUrl,
+    token,
+  });
+  const playback = { tracks, playlist: null, listKind: "queue" };
+  queuePlaybackCache.set(queueId, { playback, fetchedAt: Date.now() });
+  return playback;
+};
+
+export const getQueuePlayback = async ({ queueId, ...options } = {}) => {
+  const cached = queuePlaybackCache.get(queueId);
+  const isFresh =
+    cached?.playback &&
+    cached.fetchedAt != null &&
+    Date.now() - cached.fetchedAt < QUEUE_CACHE_TTL_MS;
+
+  if (isFresh) return cached.playback;
+
+  try {
+    return await fetchQueuePlayback({ queueId, ...options });
+  } catch (error) {
+    if (cached?.playback) {
+      console.warn(
+        "[music] Music Assistant playback list refresh failed; serving stale list:",
+        error.message || error
+      );
+      return cached.playback;
+    }
+    throw error;
+  }
+};
+
+export const playQueueIndex = async ({
+  queueId,
+  index,
+  fetchImpl = fetch,
+  baseUrl = musicAssistantBaseUrl(),
+  token = musicAssistantToken(),
+} = {}) => {
+  if (!queueId) {
+    const error = new Error("Missing queue id");
+    error.status = 400;
+    throw error;
+  }
+
+  if (!Number.isInteger(index) || index < 0) {
+    const error = new Error("Missing queue index");
+    error.status = 400;
+    throw error;
+  }
+
+  await musicAssistantRequest({
+    command: "player_queues/play_index",
+    args: { queue_id: queueId, index },
+    fetchImpl,
+    baseUrl,
+    token,
+  });
+  queueCache.delete(queueId);
+  queuePlaybackCache.delete(queueId);
 };

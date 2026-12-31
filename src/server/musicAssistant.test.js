@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   getFavoritePlaylistImageUrl,
+  getPlaylistTrackArtist,
   mapFavoritePlaylist,
   mapFavoritePlaylists,
+  mapPlaylistTrack,
+  mapPlaylistTracks,
+  mapQueueItem,
+  mapQueuePlaylist,
   musicAssistantBaseUrl,
   sortFavoritePlaylists,
 } from "./musicAssistant";
@@ -143,5 +148,164 @@ describe("sortFavoritePlaylists", () => {
         { name: "NRK mP3" },
       ]).map((item) => item.name)
     ).toEqual(["Adrian", "NRK mP3", "ny", "P4"]);
+  });
+});
+
+describe("getPlaylistTrackArtist", () => {
+  it("joins artist names", () => {
+    expect(
+      getPlaylistTrackArtist({
+        artists: [{ name: "Hagle" }, { name: "Staysman" }],
+      })
+    ).toBe("Hagle, Staysman");
+  });
+
+  it("joins artist names that arrive as strings", () => {
+    expect(
+      getPlaylistTrackArtist({
+        artists: ["Hagle", "Staysman"],
+      })
+    ).toBe("Hagle, Staysman");
+  });
+});
+
+describe("mapPlaylistTrack", () => {
+  it("maps a playlist track for the song list", () => {
+    expect(
+      mapPlaylistTrack(
+        {
+          item_id: "1kt1CV8cTRpOFLlupbp00i",
+          name: "Bøgda",
+          uri: "spotify://track/1",
+          provider: "spotify--abc",
+          duration: 164,
+          artists: [{ name: "Hagle" }, { name: "Staysman" }],
+          metadata: {
+            images: [
+              {
+                path: "https://i.scdn.co/image/cover",
+                remotely_accessible: true,
+              },
+            ],
+          },
+        },
+        "http://192.168.68.82:8095"
+      )
+    ).toEqual({
+      id: "1kt1CV8cTRpOFLlupbp00i",
+      name: "Bøgda",
+      uri: "spotify://track/1",
+      mediaType: "track",
+      description: "spotify--abc",
+      artist: "Hagle, Staysman",
+      duration: 164,
+      image: "https://i.scdn.co/image/cover",
+    });
+  });
+});
+
+describe("mapPlaylistTracks", () => {
+  it("drops tracks without a name", () => {
+    expect(
+      mapPlaylistTracks(
+        [{ item_id: "1" }, { item_id: "2", name: "Tåfis", duration: 178 }],
+        "http://192.168.68.82:8095"
+      )
+    ).toEqual([
+      {
+        id: "2",
+        name: "Tåfis",
+        uri: undefined,
+        mediaType: "track",
+        description: "library",
+        artist: "",
+        duration: 178,
+        image: undefined,
+      },
+    ]);
+  });
+});
+
+describe("mapQueuePlaylist", () => {
+  it("maps the active playlist source on a speaker queue", () => {
+    expect(
+      mapQueuePlaylist(
+        {
+          sources: [
+            {
+              item_id: "85",
+              name: "Fabian",
+              uri: "library://playlist/85",
+              provider: "library",
+              media_type: "playlist",
+            },
+          ],
+        },
+        "http://192.168.68.82:8095"
+      )
+    ).toEqual({
+      id: "85",
+      name: "Fabian",
+      uri: "library://playlist/85",
+      mediaType: "playlist",
+      description: "library",
+      image: undefined,
+    });
+  });
+
+  it("ignores queue sources that are not playlists", () => {
+    expect(
+      mapQueuePlaylist(
+        {
+          sources: [{ name: "NRK P1", media_type: "radio", item_id: "p1" }],
+        },
+        "http://192.168.68.82:8095"
+      )
+    ).toBeUndefined();
+  });
+});
+
+describe("mapQueueItem", () => {
+  it("maps a queue item with string artists", () => {
+    expect(
+      mapQueueItem(
+        {
+          queue_item_id: "q1",
+          index: 0,
+          sort_index: 3,
+          name: "Fisk Og Brokkoli",
+          duration: 120,
+          media_item: {
+            item_id: "track-1",
+            name: "Fisk Og Brokkoli",
+            uri: "library://track/1",
+            provider: "library",
+            duration: 120,
+            artists: ["Barnesprell"],
+            metadata: {
+              images: [
+                {
+                  path: "https://example.com/cover.jpg",
+                  remotely_accessible: true,
+                },
+              ],
+            },
+          },
+        },
+        "http://192.168.68.82:8095",
+        0
+      )
+    ).toEqual({
+      id: "track-1",
+      name: "Fisk Og Brokkoli",
+      uri: "library://track/1",
+      mediaType: "track",
+      description: "library",
+      artist: "Barnesprell",
+      duration: 120,
+      image: "https://example.com/cover.jpg",
+      index: 3,
+      queueItemId: "q1",
+    });
   });
 });
