@@ -14,9 +14,12 @@ export const SPEAKER_KIND = {
   OTHER: "other",
 };
 
+/** Homey device for the kitchen Music Assistant player. */
+export const KITCHEN_SPEAKER_ID = "ae8381c7-e1e1-4635-b697-0efa8ff68718";
+
 /** Stue list: only these Music Assistant speakers, in this order. */
 export const SPEAKER_LIST_ORDER = [
-  "ae8381c7-e1e1-4635-b697-0efa8ff68718", // Kjøkken MA
+  KITCHEN_SPEAKER_ID, // Kjøkken MA
   "1e988d65-cad6-4360-b13e-494786a69b94", // Fabians Høyttaler MA
   "17cb828e-43ac-4d37-80b3-0a8060d23815", // Stue MA
   "886fca5c-2136-43fc-8a5b-fa32c0d31dc0", // Loft MA

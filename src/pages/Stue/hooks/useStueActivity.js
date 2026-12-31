@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ROBOROCK_LIVE_CAPABILITY_IDS } from "../../../components/Devices/Roborock/constants";
 import { isRoborockRunning } from "../../../components/Devices/Roborock/helpers/getRoborockVisualState";
-import { SONOS_KITCHEN_ID } from "../../../components/Devices/Sonos/Sonos";
+import { KITCHEN_SPEAKER_ID } from "../../../components/Devices/Speakers/Speakers.constants";
 import { ROBOROCK_STUE_DEVICE_ID } from "../../../constants";
 import { pickStueActivity } from "../helpers/pickStueActivity";
 
@@ -66,7 +66,7 @@ const stamp = (active, previous) => {
 export const useStueActivity = (devices) => {
   const list = Array.isArray(devices) ? devices : Object.values(devices || {});
   const robot = list.find((device) => device?.id === ROBOROCK_STUE_DEVICE_ID);
-  const kitchen = list.find((device) => device?.id === SONOS_KITCHEN_ID);
+  const kitchen = list.find((device) => device?.id === KITCHEN_SPEAKER_ID);
   const robotValues = useLiveCapabilityValues(
     robot,
     ROBOROCK_LIVE_CAPABILITY_IDS

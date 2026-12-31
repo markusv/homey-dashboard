@@ -1,7 +1,7 @@
 import React from "react";
 import { FocusedElement } from "../../components/Focus/FocusedElement/FocusedElement";
 import { RoborockFocus } from "../../components/Devices/Roborock/RoborockFocus";
-import { SONOS_KITCHEN_ID } from "../../components/Devices/Sonos/Sonos";
+import { KITCHEN_SPEAKER_ID } from "../../components/Devices/Speakers/Speakers.constants";
 import { SpeakersFocus } from "../../components/Devices/Speakers/SpeakersFocus";
 import { STUE_ACTIVITY } from "./helpers/pickStueActivity";
 
@@ -23,7 +23,7 @@ export const StueActivityFocus = ({ activityId, devices, onClose }) => {
       <SpeakersFocus
         close={onClose}
         devices={devices}
-        initialDeviceId={SONOS_KITCHEN_ID}
+        initialDeviceId={KITCHEN_SPEAKER_ID}
       />
     );
   }
