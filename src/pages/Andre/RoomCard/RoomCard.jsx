@@ -14,6 +14,7 @@ import { FanIcon } from "../common/FanIcon/FanIcon";
 import { VacuumIcon } from "../../../components/Devices/Roborock/VacuumIcon/VacuumIcon";
 import { useActionLock } from "../hooks/useActionLock";
 import { useLiveRoomLights } from "../hooks/useLiveRoomLights";
+import { getLightGroupState } from "../helpers/getLightGroupState";
 import { useLiveRoomBlinds } from "../hooks/useLiveRoomBlinds";
 import { useLiveAirQuality } from "../hooks/useLiveAirQuality";
 import { AirQualitySummary } from "./AirQualitySummary/AirQualitySummary";
@@ -147,17 +148,25 @@ const SpeakerAction = ({ deviceId, accent }) => {
   );
 };
 
-const LightAction = ({ lightState, accent }) => {
-  const { lights, on, pending, toggleLights } = lightState;
+const LightAction = ({
+  lights,
+  on,
+  pending,
+  onToggle,
+  accent,
+  icon = "lightbulb",
+  onLabel,
+  offLabel,
+}) => {
   if (!lights.length) return null;
 
   return (
     <IconButton
-      icon="lightbulb"
-      label={on ? "Slå av lys" : "Slå på lys"}
+      icon={icon}
+      label={on ? onLabel : offLabel}
       active={on}
       pending={pending}
-      onClick={toggleLights}
+      onClick={onToggle}
       style={on ? { "--andre-action-accent": accent } : undefined}
       className={on ? "andre-icon-button--accent" : undefined}
     />
@@ -213,6 +222,8 @@ export const RoomCard = ({ room, devices, zones, onOpen }) => {
   const theme = roomThemes[room.id] || {};
   const accent = theme.accent || "#a78bfa";
   const lightState = useLiveRoomLights(devices, room, zones);
+  const ceilingState = getLightGroupState(lightState.groups.ceiling);
+  const wledState = getLightGroupState(lightState.groups.wled);
   const blindState = useLiveRoomBlinds(devices, room);
   const { hasAirQuality, readings, overallStatus } = useLiveAirQuality(
     devices,
@@ -280,7 +291,41 @@ export const RoomCard = ({ room, devices, zones, onOpen }) => {
         </div>
 
         <div className="andre-room-card-actions">
-          <LightAction lightState={lightState} accent={accent} />
+          {lightState.groups.hasSplit ? (
+            <>
+              <LightAction
+                lights={lightState.groups.ceiling}
+                on={ceilingState.on}
+                pending={lightState.pending}
+                onToggle={() =>
+                  lightState.toggleLights(lightState.groups.ceiling)
+                }
+                accent={accent}
+                onLabel="Slå av taklys"
+                offLabel="Slå på taklys"
+              />
+              <LightAction
+                lights={lightState.groups.wled}
+                on={wledState.on}
+                pending={lightState.pending}
+                onToggle={() => lightState.toggleLights(lightState.groups.wled)}
+                accent={accent}
+                icon="stars"
+                onLabel="Slå av Nanoleaf"
+                offLabel="Slå på Nanoleaf"
+              />
+            </>
+          ) : (
+            <LightAction
+              lights={lightState.lights}
+              on={lightState.on}
+              pending={lightState.pending}
+              onToggle={() => lightState.toggleLights()}
+              accent={accent}
+              onLabel="Slå av lys"
+              offLabel="Slå på lys"
+            />
+          )}
           {cardFlows.map((flow) => (
             <FlowAction key={flow.id} flow={flow} accent={accent} />
           ))}

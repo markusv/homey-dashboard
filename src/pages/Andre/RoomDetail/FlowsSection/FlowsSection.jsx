@@ -9,6 +9,7 @@ import { updateCapabilityOnDevice } from "../../../../components/Devices/helpers
 import { BlindIcon } from "../../common/BlindIcon/BlindIcon";
 import { FanIcon } from "../../common/FanIcon/FanIcon";
 import { VacuumIcon } from "../../../../components/Devices/Roborock/VacuumIcon/VacuumIcon";
+import { getLightGroupState } from "../../helpers/getLightGroupState";
 
 export const FlowsSection = ({
   flows = [],
@@ -27,10 +28,9 @@ export const FlowsSection = ({
   }
 
   return (
-    <section className="andre-section">
-      <h2 className="andre-section-title">Handlinger</h2>
+    <section className="andre-actions">
       <div className="andre-flows">
-        {hasLights && <LightToggleButton lightState={lightState} />}
+        {hasLights && <LightToggleButtons lightState={lightState} />}
         {hasFan && <FanToggleButton deviceId={fanDeviceId} />}
         {hasBlinds && <BlindButtons blindState={blindState} />}
         {flows.map((flow) => (
@@ -67,13 +67,68 @@ const SceneButton = ({
       event.currentTarget.blur();
     }}
   >
-    {iconNode ?? <sl-icon name={icon} />}
+    <span className="andre-scene-button-icon">
+      {iconNode ?? <sl-icon name={icon} />}
+    </span>
     <span className="andre-scene-button-label">{label}</span>
   </button>
 );
 
-const LightToggleButton = ({ lightState }) => {
-  const { on, pending, toggleLights } = lightState;
+const LightToggleButtons = ({ lightState }) => {
+  const { groups, pending, toggleLights } = lightState;
+
+  if (groups?.hasSplit) {
+    return (
+      <>
+        <LightToggleButton
+          lights={groups.ceiling}
+          pending={pending}
+          icon="lightbulb"
+          onLabel="Taklys"
+          offLabel="Taklys"
+          onAria="Slå av taklys"
+          offAria="Slå på taklys"
+          onToggle={() => toggleLights(groups.ceiling)}
+        />
+        <LightToggleButton
+          lights={groups.wled}
+          pending={pending}
+          icon="stars"
+          onLabel="Nanoleaf"
+          offLabel="Nanoleaf"
+          onAria="Slå av Nanoleaf"
+          offAria="Slå på Nanoleaf"
+          onToggle={() => toggleLights(groups.wled)}
+        />
+      </>
+    );
+  }
+
+  return (
+    <LightToggleButton
+      lights={lightState.lights}
+      pending={pending}
+      icon="lightbulb"
+      onLabel="Lys på"
+      offLabel="Lys av"
+      onAria="Slå av lys"
+      offAria="Slå på lys"
+      onToggle={() => toggleLights()}
+    />
+  );
+};
+
+const LightToggleButton = ({
+  lights,
+  pending,
+  icon,
+  onLabel,
+  offLabel,
+  onAria,
+  offAria,
+  onToggle,
+}) => {
+  const on = getLightGroupState(lights).on;
 
   return (
     <button
@@ -83,14 +138,16 @@ const LightToggleButton = ({ lightState }) => {
         "andre-scene-button--off": !on,
         "andre-scene-button--pending": pending,
       })}
-      aria-label={on ? "Slå av lys" : "Slå på lys"}
+      aria-label={on ? onAria : offAria}
       aria-pressed={on}
       disabled={pending}
-      onClick={toggleLights}
+      onClick={onToggle}
     >
-      <sl-icon name="lightbulb" />
+      <span className="andre-scene-button-icon">
+        <sl-icon name={icon} />
+      </span>
       <span className="andre-scene-button-label">
-        {on ? "Lys på" : "Lys av"}
+        {on ? onLabel : offLabel}
       </span>
     </button>
   );
@@ -133,7 +190,9 @@ const FanToggleButton = ({ deviceId }) => {
         event.currentTarget.blur();
       }}
     >
-      <FanIcon spinning={on} className="andre-fan-icon" />
+      <span className="andre-scene-button-icon">
+        <FanIcon spinning={on} className="andre-fan-icon" />
+      </span>
       <span className="andre-scene-button-label">
         {on ? "Vifte på" : "Vifte av"}
       </span>

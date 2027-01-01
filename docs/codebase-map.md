@@ -1,6 +1,6 @@
 # Homey dashboard — codebase map
 
-Last updated: 2026-12-31. Prefer reading this file over broad codebase exploration when adding dashboards or Homey features.
+Last updated: 2027-01-01. Prefer reading this file over broad codebase exploration when adding dashboards or Homey features.
 
 ## Stack
 
@@ -35,18 +35,18 @@ New SPA routes: add to `src/index.js` + `scripts/verify.js` (+ `.cursor/rules/ve
 
 ## Homey (client)
 
-| File                                                          | Role                                                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `src/helpers/getHomey.js`                                     | Local HomeyAPI singleton                                                 |
-| `src/helpers/useGetDevices.js`                                | `devices.getDevices()` once                                              |
-| `src/components/Devices/helpers/useGetDevice.js`              | Single device by id                                                      |
-| `src/components/Devices/helpers/useMakeCapabilityInstance.js` | Live capability updates                                                  |
-| `src/components/Devices/helpers/updateCapabolityOnDevice.js`  | Optimistic local patch                                                   |
-| `src/components/Devices/helpers/hasCapability.js`             | Capability check                                                         |
-| Setting values                                                | `homeyApi.devices.setCapabilityValue({ deviceId, capabilityId, value })` |
-| `src/helpers/useGetFlows.js`                                  | Flows + advanced flows                                                   |
-| `src/components/Flows/helpers/triggerFlow.js`                 | `triggerFlow` → advanced fallback                                        |
-| `src/helpers/useGetLogicVariable.js` / `setLogicVariable`     | Logic variables                                                          |
+| File                                                          | Role                                                                                                                                                                                   |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/helpers/getHomey.js`                                     | Local HomeyAPI singleton                                                                                                                                                               |
+| `src/helpers/useGetDevices.js`                                | `devices.getDevices()` once                                                                                                                                                            |
+| `src/components/Devices/helpers/useGetDevice.js`              | Single device by id                                                                                                                                                                    |
+| `src/components/Devices/helpers/useMakeCapabilityInstance.js` | Live capability updates                                                                                                                                                                |
+| `src/components/Devices/helpers/updateCapabolityOnDevice.js`  | Optimistic local patch                                                                                                                                                                 |
+| `src/components/Devices/helpers/hasCapability.js`             | Capability check                                                                                                                                                                       |
+| Setting values                                                | `homeyApi.devices.setCapabilityValue({ deviceId, capabilityId, value })`. Hue color sends `light_mode`, `light_hue` and `light_saturation` in parallel so null hue/sat can initialize. |
+| `src/helpers/useGetFlows.js`                                  | Flows + advanced flows                                                                                                                                                                 |
+| `src/components/Flows/helpers/triggerFlow.js`                 | `triggerFlow` → advanced fallback                                                                                                                                                      |
+| `src/helpers/useGetLogicVariable.js` / `setLogicVariable`     | Logic variables                                                                                                                                                                        |
 
 Zones: used on `/andre` via `room.homeyZoneId` + device `zone`. Stue/Entre use hard-coded device IDs.
 
@@ -126,12 +126,13 @@ Response shape: `{ current, points, unit, range, … }`.
 ## Lights
 
 - Stue/Entre: mostly mood **flows**, not direct light UI
-- `/andre`: auto-discover lights by zone (`primaryLightDeviceId` for status/dim/color display; dim slider commands all dimmable lights; color picker commands all lights with `light_hue`; `excludedLightDeviceIds`; `includeChildZoneLights` for nested Homey zones)
+- `/andre`: auto-discover lights by zone (`primaryLightDeviceId` for status/dim/color display; `excludedLightDeviceIds`; `includeChildZoneLights` for nested Homey zones). Nanoleaf lights are detected by `wled_*` capabilities. Rooms with both ceiling lights and Nanoleaf show **Taklys** and **Nanoleaf** separately on the overview card, and **Alt lys**, **Taklys**, and **Nanoleaf** on the Rom tab. Each color-capable light card has a color dot; one shared **Farge** box at the bottom sets the selected group. Color commands send hue and saturation together. Setting a Nanoleaf color also switches the effect to Fast. `lightsOnOffOnly` hides the dim slider on the Rom tab (Kontor).
 - `/andre` room cards: lights/blinds auto; speaker/vacuum/fan via device ids; flows only when `flows[].showOnRoomCard: true` (all flows still in Handlinger)
-- `/andre` Handlinger: light toggle, optional `fanDeviceId` toggle (spinning icon when on), blinds, flows, vacuum
-- `/andre` heat pump: optional `heatPumpDeviceId` in room detail — on/off, heating/cooling, setpoint slider, fan speed, powerful (Daikin OneCTA)
+- `/andre` Handlinger: no card chrome; equal-size icon+label actions without circle background (Taklys/Nanoleaf split when both exist), optional `fanDeviceId` toggle (spinning icon when on), blinds, flows, vacuum
+- `/andre` heat pump: optional `heatPumpDeviceId` in room detail — circular setpoint dial, heating/cooling/off, fan semicircle (display only), Auto and Powerful (Daikin OneCTA)
+- `/andre` Klima: inne/ute/døgn tiles; optional `heaterDeviceId` Mill panelovn with the same setpoint dial (Homey needs `individual_control` before `target_temperature` can be set); optional `floorHeatDeviceId` gulvvarme with the same dial as the heat pump. Airthings detail also shows støy, trykk and lys.
 - `/andre` overview: `overviewActions` under room grid (e.g. Kveldskos, Støvsug)
-- `/andre` room detail: bottom tabs **Rom** (default), **Klima**, and **Musikk** when the room has `speakerDeviceId`. Adrian and Fabian use their room speakers. Hovedsoverom currently uses the Music Assistant player **Hovedbad**. Room photo and accent from `roomThemes`. Opening a room from the overview uses the same slide transition as the tabs; Back slides the other way. Musikk opens the player when a track is loaded, otherwise Favorites. Favorites are the mixed Music Assistant list (playlists, radio, and other playable types). A playlist opens a track list; radio and other non-playlist favorites play immediately. The player stays fixed; the active playlist (or queue fallback) under Favoritter is the part that scrolls.
+- `/andre` room detail: bottom tabs **Rom** (default), **Klima**, and **Musikk** when the room has `speakerDeviceId`. Active tab uses the room accent color and a soft glow on the bottom edge of the tab bar. Adrian and Fabian use their room speakers. Hovedsoverom currently uses the Music Assistant player **Hovedbad**. Room photo and accent from `roomThemes`. Opening a room from the overview uses the same slide transition as the tabs; Back slides the other way. Musikk opens the player when a track is loaded, otherwise Favorites. Favorites are the mixed Music Assistant list (playlists, radio, and other playable types). A playlist opens a track list; radio and other non-playlist favorites play immediately. The player stays fixed; the active playlist (or queue fallback) under Favoritter is the part that scrolls.
 
 ## Blinds / rullegardiner
 

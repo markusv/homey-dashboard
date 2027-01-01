@@ -17,7 +17,8 @@ export const useLiveAirQuality = (devices, room) => {
   const [liveValues, setLiveValues] = useState({});
 
   const metrics = useMemo(() => getMetricsForDevice(device), [device]);
-  const metricsKey = metrics.map((metric) => metric.capability).join("|");
+  const detailMetrics = useMemo(() => getDetailMetrics(device), [device]);
+  const metricsKey = detailMetrics.map((metric) => metric.capability).join("|");
 
   useEffect(() => {
     if (!device || !metricsKey) {
@@ -25,7 +26,7 @@ export const useLiveAirQuality = (devices, room) => {
       return undefined;
     }
 
-    const tracked = getMetricsForDevice(device);
+    const tracked = getDetailMetrics(device);
 
     setLiveValues(
       tracked.reduce((acc, metric) => {
@@ -55,10 +56,18 @@ export const useLiveAirQuality = (devices, room) => {
 
   const readings = useMemo(
     () =>
-      getDetailMetrics(device)
+      metrics
         .map((metric) => getMetricReading(metric, device, liveValues))
         .filter(Boolean),
-    [device, liveValues]
+    [device, liveValues, metrics]
+  );
+
+  const detailReadings = useMemo(
+    () =>
+      detailMetrics
+        .map((metric) => getMetricReading(metric, device, liveValues))
+        .filter(Boolean),
+    [detailMetrics, device, liveValues]
   );
 
   const overallStatus = useMemo(
@@ -70,6 +79,7 @@ export const useLiveAirQuality = (devices, room) => {
     deviceId,
     hasAirQuality: metrics.length > 0,
     readings,
+    detailReadings,
     overallStatus,
   };
 };

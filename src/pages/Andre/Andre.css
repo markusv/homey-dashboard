@@ -411,13 +411,16 @@
   min-height: 196px;
   height: auto;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid
+    color-mix(in srgb, var(--andre-room-accent, #a78bfa) 42%, transparent);
   overflow: hidden;
   cursor: pointer;
   isolation: isolate;
   box-shadow:
     0 8px 28px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 0 18px
+      color-mix(in srgb, var(--andre-room-accent, #a78bfa) 18%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .andre-room-card-bg {
@@ -897,6 +900,15 @@
   line-height: 1.1;
 }
 
+.andre-scene-button-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
 .andre-scene-button sl-icon,
 .andre-scene-button .andre-blind-icon,
 .andre-scene-button .andre-fan-icon,
@@ -1116,12 +1128,48 @@ sl-button.andre-back-button::part(base) {
   font-weight: 600;
 }
 
+.andre-actions {
+  flex-shrink: 0;
+  padding: 4px 0 2px;
+}
+
 .andre-flows {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  gap: 10px 4px;
+}
+
+.andre-room-detail .andre-scene-button {
+  width: 108px;
+  min-width: 108px;
+  min-height: 88px;
+  padding: 8px 4px;
+}
+
+.andre-room-detail .andre-scene-button-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.andre-room-detail .andre-scene-button sl-icon,
+.andre-room-detail .andre-scene-button .andre-blind-icon,
+.andre-room-detail .andre-scene-button .andre-fan-icon,
+.andre-room-detail .andre-scene-button .andre-vacuum-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  font-size: 34px;
+}
+
+.andre-room-detail .andre-scene-button-label {
+  min-height: 2.2em;
 }
 
 /* Temperature */
@@ -1437,13 +1485,17 @@ sl-button.andre-back-button::part(base) {
 
 .andre-heatpump-modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-bottom: 14px;
+  margin: 14px 0;
 }
 
 .andre-heatpump-mode {
   min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
@@ -1452,6 +1504,10 @@ sl-button.andre-back-button::part(base) {
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.andre-heatpump-mode sl-icon {
+  font-size: 1.15rem;
 }
 
 .andre-heatpump-mode--heat.andre-heatpump-mode--active {
@@ -1497,6 +1553,10 @@ sl-button.andre-back-button::part(base) {
   gap: 8px;
 }
 
+.andre-heatpump-speed-buttons--modes {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .andre-heatpump-chip {
   min-height: 48px;
   border-radius: 12px;
@@ -1526,13 +1586,81 @@ sl-button.andre-back-button::part(base) {
   color: #bfdbfe;
 }
 
+.andre-heatpump-fanrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 10px;
+}
+
+.andre-heatpump-fan-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 132px;
+}
+
+.andre-heatpump-fan-actions .andre-heatpump-chip,
+.andre-heatpump-fan-actions .andre-heatpump-powerful {
+  width: 100%;
+}
+
+.andre-fan-arc {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.andre-fan-arc svg {
+  width: 180px;
+  max-width: 100%;
+  height: auto;
+}
+
+.andre-fan-arc-track,
+.andre-fan-arc-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.andre-fan-arc-track {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.andre-fan-arc-fill {
+  stroke: var(--andre-fan-accent, #fb923c);
+  filter: drop-shadow(
+    0 0 6px
+      color-mix(in srgb, var(--andre-fan-accent, #fb923c) 70%, transparent)
+  );
+}
+
+.andre-fan-arc-dot {
+  fill: rgba(255, 255, 255, 0.22);
+}
+
+.andre-fan-arc-dot--on {
+  fill: var(--andre-fan-accent, #fb923c);
+}
+
+.andre-fan-arc-label,
+.andre-heatpump-status,
+.andre-heater-status {
+  margin-top: 10px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.78);
+  font-weight: 600;
+}
+
 .andre-heatpump-powerful {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
@@ -1720,9 +1848,9 @@ sl-button.audiopro-focused-buttton::part(base) {
   background:
     linear-gradient(
       180deg,
-      rgba(5, 5, 8, 0.42) 0%,
-      rgba(5, 5, 8, 0.72) 48%,
-      rgba(5, 5, 8, 0.88) 100%
+      rgba(5, 5, 8, 0.18) 0%,
+      rgba(5, 5, 8, 0.32) 48%,
+      rgba(5, 5, 8, 0.46) 100%
     ),
     var(--andre-room-bg, none),
     radial-gradient(
@@ -1753,7 +1881,8 @@ sl-button.audiopro-focused-buttton::part(base) {
   background-image: var(--andre-room-bg);
   background-size: cover;
   background-position: center;
-  opacity: 0.42;
+  opacity: 0.92;
+  filter: brightness(1.2) saturate(1.24);
 }
 
 .andre-room-detail-bg::after {
@@ -1762,8 +1891,9 @@ sl-button.audiopro-focused-buttton::part(base) {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(5, 5, 8, 0.28) 0%,
-    rgba(5, 5, 8, 0.7) 100%
+    rgba(5, 5, 8, 0.16) 0%,
+    rgba(5, 5, 8, 0.28) 45%,
+    rgba(5, 5, 8, 0.4) 100%
   );
 }
 
@@ -1833,12 +1963,13 @@ sl-button.audiopro-focused-buttton::part(base) {
   display: flex;
   gap: 6px;
   margin-top: 10px;
-  padding: 8px;
+  padding: 10px 8px 12px;
   border-radius: 24px;
   background: rgba(12, 12, 18, 0.72);
   border: 1px solid var(--andre-glass-border);
   backdrop-filter: blur(var(--andre-glass-blur));
   -webkit-backdrop-filter: blur(var(--andre-glass-blur));
+  overflow: visible;
 }
 
 .andre-room-tab {
@@ -1855,21 +1986,36 @@ sl-button.audiopro-focused-buttton::part(base) {
   background: transparent;
   color: var(--andre-text-muted);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 1.05rem;
+  font-weight: 600;
   cursor: pointer;
-}
-
-.andre-room-tab sl-icon {
-  font-size: 1.35rem;
+  overflow: visible;
 }
 
 .andre-room-tab--active {
-  color: #fff;
-  background: color-mix(
-    in srgb,
-    var(--andre-room-accent, #a78bfa) 28%,
-    transparent
+  color: var(--andre-room-accent, #a78bfa);
+  background: transparent;
+}
+
+.andre-room-tab--active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 96px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--andre-room-accent, #a78bfa) 95%, white) 0%,
+    var(--andre-room-accent, #a78bfa) 22%,
+    color-mix(in srgb, var(--andre-room-accent, #a78bfa) 48%, transparent) 50%,
+    transparent 78%
   );
+  transform: translateX(-50%);
+  filter: blur(5px);
+  opacity: 0.95;
+  pointer-events: none;
 }
 
 .andre-room-tab-dot {
@@ -2174,6 +2320,349 @@ sl-button.audiopro-focused-buttton::part(base) {
     transform: translateX(-18%);
     opacity: 0;
   }
+}
+
+/* Climate summary, modern lights, dials */
+.andre-climate-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.andre-climate-tile {
+  background: var(--andre-glass-bg);
+  border: 1px solid var(--andre-glass-border);
+  border-radius: 18px;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.andre-climate-tile-label {
+  color: var(--andre-text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.andre-climate-tile-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.andre-light-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.andre-light-power {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  touch-action: manipulation;
+  font: inherit;
+}
+
+.andre-light-power sl-icon {
+  font-size: 1.7rem;
+}
+
+.andre-light-power span {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.andre-light-power--on {
+  border-color: var(--andre-room-accent, #a78bfa);
+  color: #fff;
+  box-shadow: 0 0 18px
+    color-mix(in srgb, var(--andre-room-accent, #a78bfa) 45%, transparent);
+}
+
+.andre-light-hero-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.andre-light-hero-status,
+.andre-heater-status {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.andre-dimmer--hero {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.andre-dim-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.andre-section--color-selected {
+  border-color: color-mix(
+    in srgb,
+    var(--andre-room-accent, #a78bfa) 80%,
+    white
+  );
+  box-shadow:
+    0 0 0 1px
+      color-mix(in srgb, var(--andre-room-accent, #a78bfa) 70%, transparent),
+    0 8px 28px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.andre-light-color-dot {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  opacity: 0.45;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.andre-light-color-dot--selected {
+  width: 42px;
+  height: 42px;
+  opacity: 1;
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 4px var(--andre-room-accent, #a78bfa),
+    0 0 18px
+      color-mix(in srgb, var(--andre-room-accent, #a78bfa) 70%, transparent);
+}
+
+.andre-light-color-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.andre-light-color-swatch {
+  height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.andre-hue-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.andre-hue-slider {
+  flex: 1;
+  height: 28px;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #ff0000,
+    #ffff00,
+    #00ff00,
+    #00ffff,
+    #0000ff,
+    #ff00ff,
+    #ff0000
+  );
+  touch-action: none;
+}
+
+.andre-hue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid rgba(15, 15, 20, 0.7);
+}
+
+.andre-white-chip {
+  min-width: 64px;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.andre-wled-looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.andre-wled-look {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.88);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.andre-wled-look--active {
+  border-color: var(--andre-room-accent, #a78bfa);
+  color: #fff;
+  box-shadow: 0 0 16px
+    color-mix(in srgb, var(--andre-room-accent, #a78bfa) 35%, transparent);
+}
+
+.andre-climate-dial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.andre-climate-dial-step {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+.andre-climate-dial-ring {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    circle at center,
+    rgba(8, 8, 12, 0.96) 58%,
+    rgba(8, 8, 12, 0.72) 70%,
+    transparent 71%
+  );
+  box-shadow: 0 0 34px
+    color-mix(in srgb, var(--andre-dial-accent, #a78bfa) 38%, transparent);
+}
+
+.andre-climate-dial-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(148deg);
+}
+
+.andre-climate-dial-track,
+.andre-climate-dial-fill {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.andre-climate-dial-track {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+.andre-climate-dial-fill {
+  stroke: var(--andre-dial-accent, #a78bfa);
+  filter: drop-shadow(
+    0 0 8px
+      color-mix(in srgb, var(--andre-dial-accent, #a78bfa) 80%, transparent)
+  );
+}
+
+.andre-climate-dial-value {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.andre-climate-dial-caption {
+  margin-top: 6px;
+  color: var(--andre-text-muted);
+  font-size: 0.9rem;
+}
+
+.andre-climate-dial--pending {
+  opacity: 0.8;
+}
+
+.andre-heater-temp {
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.andre-heater-sub,
+.andre-floorheat-sub,
+.andre-heatpump-temps-line,
+.andre-floorheat-status,
+.andre-floorheat-power,
+.andre-heater-energy {
+  margin-top: 8px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.andre-heater-energy {
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.andre-heater .andre-heatpump-modes {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.andre-heater .andre-heatpump-mode--active {
+  border-color: color-mix(
+    in srgb,
+    var(--andre-room-accent, #a78bfa) 55%,
+    transparent
+  );
+  background: color-mix(
+    in srgb,
+    var(--andre-room-accent, #a78bfa) 16%,
+    transparent
+  );
+  color: #fff;
+  box-shadow: 0 0 18px
+    color-mix(in srgb, var(--andre-room-accent, #a78bfa) 22%, transparent);
+}
+
+.andre-floorheat .andre-section-title,
+.andre-heatpump .andre-section-title {
+  text-align: left;
 }
 
 /* Exact kiosk viewport helper when opened in a fixed frame */

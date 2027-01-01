@@ -15,6 +15,9 @@ import { FlowsSection } from "./FlowsSection/FlowsSection";
 import { TemperatureSection } from "./TemperatureSection/TemperatureSection";
 import { AirQualitySection } from "./AirQualitySection/AirQualitySection";
 import { HeatPumpSection } from "./HeatPumpSection/HeatPumpSection";
+import { HeaterSection } from "./HeaterSection/HeaterSection";
+import { FloorHeatSection } from "./FloorHeatSection/FloorHeatSection";
+import { ClimateSummary } from "./ClimateSummary/ClimateSummary";
 import { LightsSection } from "./LightsSection/LightsSection";
 import { MusicTab } from "./MusicTab/MusicTab";
 import { RoomTabBar } from "./RoomTabBar/RoomTabBar";
@@ -44,7 +47,7 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
   const blindState = useLiveRoomBlinds(devices, room);
   const {
     deviceId: airQualityDeviceId,
-    readings,
+    detailReadings,
     overallStatus,
   } = useLiveAirQuality(devices, room);
   const speaker = useMusicSpeaker(room.speakerDeviceId);
@@ -109,14 +112,29 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
                   lightState={lightState}
                   blindState={blindState}
                 />
-                <LightsSection lightState={lightState} />
+                <LightsSection
+                  lightState={lightState}
+                  onOffOnly={room.lightsOnOffOnly === true}
+                />
               </>
             )}
 
             {activeTab === ROOM_TAB.CLIMATE && (
               <>
+                {room.temperatureDeviceId && (
+                  <ClimateSummary deviceId={room.temperatureDeviceId} />
+                )}
                 {room.heatPumpDeviceId && (
                   <HeatPumpSection deviceId={room.heatPumpDeviceId} />
+                )}
+                {room.heaterDeviceId && (
+                  <HeaterSection deviceId={room.heaterDeviceId} />
+                )}
+                {room.floorHeatDeviceId && (
+                  <FloorHeatSection
+                    deviceId={room.floorHeatDeviceId}
+                    title={room.floorHeatLabel || "Gulvvarme"}
+                  />
                 )}
                 {room.temperatureDeviceId && (
                   <TemperatureSection
@@ -125,7 +143,7 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
                   />
                 )}
                 <AirQualitySection
-                  readings={readings}
+                  readings={detailReadings}
                   overallStatus={overallStatus}
                 />
               </>

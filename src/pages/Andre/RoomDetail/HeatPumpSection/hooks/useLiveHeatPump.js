@@ -10,7 +10,9 @@ const TRACKED_CAPS = [
   "thermostat_mode",
   "target_temperature",
   "measure_temperature",
+  "measure_temperature.outdoorTemperature",
   "fan_mode.speed",
+  "fan_mode.mode",
   "fan_mode.powerful",
 ];
 
@@ -77,7 +79,10 @@ export const useLiveHeatPump = (deviceId) => {
   const mode = device?.capabilitiesObj?.thermostat_mode?.value ?? null;
   const target = device?.capabilitiesObj?.target_temperature?.value;
   const indoor = device?.capabilitiesObj?.measure_temperature?.value;
+  const outdoor =
+    device?.capabilitiesObj?.["measure_temperature.outdoorTemperature"]?.value;
   const fanSpeed = device?.capabilitiesObj?.["fan_mode.speed"]?.value ?? null;
+  const fanMode = device?.capabilitiesObj?.["fan_mode.mode"]?.value ?? null;
   const powerful =
     device?.capabilitiesObj?.["fan_mode.powerful"]?.value === "on";
 
@@ -101,8 +106,12 @@ export const useLiveHeatPump = (deviceId) => {
   );
 
   const setMode = useCallback(
-    (nextMode) => run(() => setCapability("thermostat_mode", nextMode)),
-    [run, setCapability]
+    (nextMode) =>
+      run(async () => {
+        if (!on) await setCapability("onoff", true);
+        await setCapability("thermostat_mode", nextMode);
+      }),
+    [on, run, setCapability]
   );
 
   const setTargetTemperature = useCallback(
@@ -111,8 +120,30 @@ export const useLiveHeatPump = (deviceId) => {
   );
 
   const setFanSpeed = useCallback(
-    (speed) => run(() => setCapability("fan_mode.speed", String(speed))),
+    (speed) =>
+      run(async () => {
+        await setCapability("fan_mode.mode", "fixed");
+        await setCapability("fan_mode.speed", String(speed));
+      }),
     [run, setCapability]
+  );
+
+  const setFanMode = useCallback(
+    (modeId) => run(() => setCapability("fan_mode.mode", modeId)),
+    [run, setCapability]
+  );
+
+  const nudgeTarget = useCallback(
+    (direction) =>
+      run(async () => {
+        if (typeof target !== "number") return;
+        const next = Math.min(
+          targetMax,
+          Math.max(targetMin, target + direction * targetStep)
+        );
+        await setCapability("target_temperature", next);
+      }),
+    [run, setCapability, target, targetMax, targetMin, targetStep]
   );
 
   const togglePowerful = useCallback(
@@ -128,7 +159,9 @@ export const useLiveHeatPump = (deviceId) => {
     modeLabel: MODE_LABELS[mode] || mode,
     target: typeof target === "number" ? target : null,
     indoor: typeof indoor === "number" ? indoor : null,
+    outdoor: typeof outdoor === "number" ? outdoor : null,
     fanSpeed,
+    fanMode,
     fanSpeedOptions,
     powerful,
     availableModes,
@@ -140,6 +173,8 @@ export const useLiveHeatPump = (deviceId) => {
     setMode,
     setTargetTemperature,
     setFanSpeed,
+    setFanMode,
+    nudgeTarget,
     togglePowerful,
   };
 };

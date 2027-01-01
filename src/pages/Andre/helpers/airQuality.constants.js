@@ -100,3 +100,35 @@ export const AIR_QUALITY_METRICS = [
     },
   },
 ];
+
+/** Extra Wave readings shown on Klima, not on the compact room card. */
+export const AIR_QUALITY_DETAIL_EXTRAS = [
+  {
+    capability: "measure_noise",
+    label: "Støy",
+    format: (value) => Math.round(value),
+    unit: "dB",
+    detailPriority: 6,
+    status: (value) => {
+      if (value < 40) return AIR_QUALITY_STATUS.GOOD;
+      if (value <= 60) return AIR_QUALITY_STATUS.MODERATE;
+      return AIR_QUALITY_STATUS.POOR;
+    },
+  },
+  {
+    capability: "measure_pressure",
+    label: "Trykk",
+    format: (value) => Math.round(value),
+    unit: "hPa",
+    detailPriority: 7,
+    status: () => AIR_QUALITY_STATUS.GOOD,
+  },
+  {
+    capability: "measure_luminance",
+    label: "Lys",
+    format: (value) => Math.round(value),
+    unit: "lux",
+    detailPriority: 8,
+    status: () => AIR_QUALITY_STATUS.GOOD,
+  },
+];

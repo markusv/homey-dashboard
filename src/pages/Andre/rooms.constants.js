@@ -14,12 +14,15 @@ import {
  * - primaryLightDeviceId — on/off status, dim level display, and color shown in the room.
  *   Dim slider commands every discovered light with `dim`. Color commands every
  *   discovered light with `light_hue`.
+ * - lightsOnOffOnly — Rom tab shows only the on/off button, even if lights support dim.
  * - excludedLightDeviceIds — never discovered (e.g. Zigbee dimmer behind Hue, or lights
  *   Homey flows already mirror from another device)
  * - includeChildZoneLights — also discover lights in Homey child zones
  * - flows[].showOnRoomCard — also show this handling as an icon on the room overview card
  * - fanDeviceId — toggle fan (onoff) in Handlinger, with spinning icon when on
  * - heatPumpDeviceId — Daikin/AC controls in room detail (on/off, mode, setpoint, fan, powerful)
+ * - heaterDeviceId — panel heater on/off, live temp and power in Klima
+ * - floorHeatDeviceId — floor heating setpoint and status in Klima
  *
  * Room card actions (overview):
  * - Lights / blinds: auto when Homey finds devices in the zone
@@ -83,6 +86,7 @@ export const rooms = [
     name: "Adrian",
     homeyZoneId: "98942d58-6e30-40c8-ab6d-0f3d7919cef5",
     temperatureDeviceId: "641ce5ed-66b9-4ea9-bc61-9f70b74eb39e",
+    heaterDeviceId: "641ce5ed-66b9-4ea9-bc61-9f70b74eb39e", // Adrians rom panelovn
     primaryLightDeviceId: "7115bf4a-ed6b-455e-8919-c9ad45b98147", // Taklys Adrian 1
     excludedLightDeviceIds: [
       "1e3c4b2c-539a-45dd-b873-b10d60af89f8",
@@ -103,6 +107,7 @@ export const rooms = [
     name: "Fabian",
     homeyZoneId: "014b1a5d-6f62-49e0-b9d0-1b5b5c01e0b4",
     temperatureDeviceId: "1dc44f16-83d8-4897-b6ce-39345db80fec",
+    heaterDeviceId: "1dc44f16-83d8-4897-b6ce-39345db80fec", // Fabians rom panelovn
     primaryLightDeviceId: "4a4ed49d-40ea-4013-965a-09c6278e64da", // Taklys Fabian 1
     excludedLightDeviceIds: [
       "1f130830-581d-43e4-ba67-5b1a4d2ec2bc",
@@ -123,6 +128,8 @@ export const rooms = [
     name: "Hovedsoverom",
     homeyZoneId: "cc94f68d-30fb-482a-956b-2c551ccaf42c",
     temperatureDeviceId: "e5a8fd24-97f7-461b-bc4d-1014a1f85c89",
+    floorHeatDeviceId: "93c4600f-8c64-4c3f-9e47-16ed4cf95036", // Gulvvarme hovedbad
+    floorHeatLabel: "Hovedbad gulvvarme",
     primaryLightDeviceId: "1068b237-3368-4052-b544-9f8a5d189592", // Hovedsoverom taklys (Hue)
     fanDeviceId: "09c1dc9e-baea-4416-801f-728533e015bc", // Hovedsoverom vifte
     vacuumDeviceId: "36b2f0df-c217-4f45-92a5-c15d3d5dd34b",
@@ -146,7 +153,9 @@ export const rooms = [
     name: "Kontor",
     homeyZoneId: "5f67de23-2c24-4e71-8b75-da23ad4a8800",
     temperatureDeviceId: "f217627f-0d54-43a7-9d20-f88c99b25417",
+    heaterDeviceId: "f217627f-0d54-43a7-9d20-f88c99b25417", // Kontor panelovn
     primaryLightDeviceId: "d5e8ff9f-5071-4777-8b16-691ecda398f4", // Dimmer Taklys
+    lightsOnOffOnly: true,
     excludedLightDeviceIds: ["39f8e9c0-0562-4ad4-a57e-3bc82a0facc5"],
     flows: [
       {
@@ -161,6 +170,7 @@ export const rooms = [
     name: "Fellesbad",
     homeyZoneId: "8a6928ea-26b2-4922-9ead-d20ee6695dd3",
     temperatureDeviceId: "2529978e-3a0a-49b9-84e6-ad5a1f898f8b",
+    floorHeatDeviceId: "2529978e-3a0a-49b9-84e6-ad5a1f898f8b", // Gulvvarme Fellesbad
     primaryLightDeviceId: "2a9f0261-87ed-4c88-9804-bbc400b29519", // Taklys Fellesbad
   },
   {

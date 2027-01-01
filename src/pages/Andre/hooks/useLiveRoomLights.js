@@ -9,10 +9,13 @@ import {
   lightsWithCapability,
 } from "../helpers/getRoomLights";
 import { getLightGroupColor } from "../helpers/lightColor";
+import { getRoomLightGroups } from "../helpers/getRoomLightGroups";
 import { setCapabilityOnDevices } from "../helpers/setCapabilityOnDevices";
+import { setLightColorOnDevices } from "../helpers/setLightColorOnDevices";
 import { subscribeDeviceCapability } from "../helpers/subscribeDeviceCapability";
 import { useActionLock } from "./useActionLock";
-import { cssHexToHomey } from "../helpers/lightColor";
+import { cssHexToHomey, hueToHomeyColor } from "../helpers/lightColor";
+import { WLED_LOOKS } from "../RoomDetail/LightsSection/LightsSection.constants";
 
 const TRACKED_CAPS = [
   "onoff",
@@ -20,7 +23,12 @@ const TRACKED_CAPS = [
   "light_hue",
   "light_saturation",
   "light_mode",
+  "wled_effect",
+  "wled_preset",
 ];
+
+const resolveTargets = (lights, targetLights) =>
+  targetLights?.length ? targetLights : lights;
 
 export const useLiveRoomLights = (devices, room, zones) => {
   const [lights, setLights] = useState(() =>
@@ -46,7 +54,6 @@ export const useLiveRoomLights = (devices, room, zones) => {
     const lightIds = lightIdsKey.split("|").filter(Boolean);
 
     const unsubscribers = lightIds.flatMap((lightId) => {
-      // Must use Homey Device instances — lights state may hold plain copies.
       const device = devicesById.get(lightId);
       if (!device) return [];
 
@@ -72,6 +79,7 @@ export const useLiveRoomLights = (devices, room, zones) => {
     };
   }, [lightIdsKey, devices]);
 
+  const groups = getRoomLightGroups(lights);
   const primary = getPrimaryLight(lights, room);
   const statusLights = primary ? [primary] : lights;
   const on = areLightsOn(lights, room);
@@ -82,27 +90,46 @@ export const useLiveRoomLights = (devices, room, zones) => {
   );
   const dim = getAverageDim(lights, room);
 
-  const toggleLights = useCallback(async () => {
-    const next = !on;
-    const commandTargets = lightsWithCapability(lights, "onoff");
-    if (!commandTargets.length) return;
+  const wledLook =
+    WLED_LOOKS.find((look) => {
+      const wled = groups.wled[0];
+      if (!wled) return false;
+      return (
+        String(wled.capabilitiesObj?.[look.capability]?.value) === look.value
+      );
+    })?.id ?? null;
 
-    const commandIds = new Set(commandTargets.map((light) => light.id));
+  const toggleLights = useCallback(
+    async (targetLights) => {
+      const commandPool = resolveTargets(lights, targetLights);
+      const groupOn = commandPool.some(
+        (light) => light?.capabilitiesObj?.onoff?.value === true
+      );
+      const next = targetLights ? !groupOn : !on;
+      const commandTargets = lightsWithCapability(commandPool, "onoff");
+      if (!commandTargets.length) return;
 
-    setLights((prev) =>
-      prev.map((light) => {
-        if (!light.capabilities?.includes("onoff")) return light;
-        if (!commandIds.has(light.id)) return light;
-        return updateCapabilityOnDevice(light, "onoff", next);
-      })
-    );
+      const commandIds = new Set(commandTargets.map((light) => light.id));
 
-    await run(() => setCapabilityOnDevices(commandTargets, "onoff", next));
-  }, [lights, on, run]);
+      setLights((prev) =>
+        prev.map((light) => {
+          if (!light.capabilities?.includes("onoff")) return light;
+          if (!commandIds.has(light.id)) return light;
+          return updateCapabilityOnDevice(light, "onoff", next);
+        })
+      );
+
+      await run(() => setCapabilityOnDevices(commandTargets, "onoff", next));
+    },
+    [lights, on, run]
+  );
 
   const setDim = useCallback(
-    async (value) => {
-      const targets = lightsWithCapability(lights, "dim");
+    async (value, targetLights) => {
+      const targets = lightsWithCapability(
+        resolveTargets(lights, targetLights),
+        "dim"
+      );
       if (!targets.length) return;
       const commandIds = new Set(targets.map((light) => light.id));
       setLights((prev) =>
@@ -117,21 +144,22 @@ export const useLiveRoomLights = (devices, room, zones) => {
     [lights]
   );
 
-  const setColor = useCallback(
-    async (hex) => {
-      const homeyColor = cssHexToHomey(hex);
+  const applyColor = useCallback(
+    async (homeyColor, targetLights) => {
       if (!homeyColor) return;
 
-      const hueTargets = lightsWithCapability(lights, "light_hue");
-      const satTargets = lightsWithCapability(lights, "light_saturation");
-      const modeTargets = lightsWithCapability(lights, "light_mode");
-      if (!hueTargets.length && !satTargets.length && !modeTargets.length) {
-        return;
-      }
-
-      const commandIds = new Set(
-        [...hueTargets, ...satTargets, ...modeTargets].map((light) => light.id)
+      const pool = resolveTargets(lights, targetLights);
+      const colorTargets = pool.filter(
+        (light) =>
+          light?.capabilities?.includes("light_hue") ||
+          light?.capabilities?.includes("light_saturation") ||
+          light?.capabilities?.includes("light_mode") ||
+          light?.capabilities?.includes("light_temperature")
       );
+      if (!colorTargets.length) return;
+
+      const commandIds = new Set(colorTargets.map((light) => light.id));
+      const isWhite = homeyColor.light_saturation === 0;
 
       setLights((prev) =>
         prev.map((light) => {
@@ -155,41 +183,86 @@ export const useLiveRoomLights = (devices, room, zones) => {
             nextLight = updateCapabilityOnDevice(
               nextLight,
               "light_mode",
-              "color"
+              isWhite ? "temperature" : "color"
             );
+          }
+          if (isWhite && light.capabilities?.includes("light_temperature")) {
+            nextLight = updateCapabilityOnDevice(
+              nextLight,
+              "light_temperature",
+              0.5
+            );
+          }
+          if (!isWhite && light.capabilities?.includes("wled_effect")) {
+            nextLight = updateCapabilityOnDevice(nextLight, "wled_effect", "0");
           }
           return nextLight;
         })
       );
 
-      await run(async () => {
-        await setCapabilityOnDevices(modeTargets, "light_mode", "color");
-        await setCapabilityOnDevices(
-          hueTargets,
-          "light_hue",
-          homeyColor.light_hue
-        );
-        await setCapabilityOnDevices(
-          satTargets,
-          "light_saturation",
-          homeyColor.light_saturation
-        );
-      });
+      await run(() => setLightColorOnDevices(colorTargets, homeyColor));
     },
     [lights, run]
   );
 
+  const setColor = useCallback(
+    async (hex, targetLights) => {
+      await applyColor(cssHexToHomey(hex), targetLights);
+    },
+    [applyColor]
+  );
+
+  const setHue = useCallback(
+    async (hueDegrees, targetLights) => {
+      await applyColor(hueToHomeyColor(hueDegrees), targetLights);
+    },
+    [applyColor]
+  );
+
+  const setWhite = useCallback(
+    async (targetLights) => {
+      await applyColor({ light_hue: 0.12, light_saturation: 0 }, targetLights);
+    },
+    [applyColor]
+  );
+
+  const setWledLook = useCallback(
+    async (lookId) => {
+      const look = WLED_LOOKS.find((entry) => entry.id === lookId);
+      const targets = lightsWithCapability(groups.wled, look?.capability);
+      if (!look || !targets.length) return;
+
+      const commandIds = new Set(targets.map((light) => light.id));
+      setLights((prev) =>
+        prev.map((light) =>
+          commandIds.has(light.id)
+            ? updateCapabilityOnDevice(light, look.capability, look.value)
+            : light
+        )
+      );
+      await run(() =>
+        setCapabilityOnDevices(targets, look.capability, look.value)
+      );
+    },
+    [groups.wled, run]
+  );
+
   return {
     lights,
+    groups,
     on,
     dim,
     color,
     supportsDim,
     supportsColor,
     pending,
+    wledLook,
     toggleLights,
     setDim,
     setColor,
+    setHue,
+    setWhite,
+    setWledLook,
   };
 };
 
@@ -199,7 +272,6 @@ export const useDebouncedDim = (dim, setDim) => {
   const draggingRef = useRef(false);
 
   useEffect(() => {
-    // Follow Homey while the user is not dragging — never write back from this.
     if (draggingRef.current) return;
     localDimRef.current = dim;
     setLocalDim(dim);
@@ -214,7 +286,6 @@ export const useDebouncedDim = (dim, setDim) => {
     },
     () => {
       draggingRef.current = false;
-      // Only push to Homey when the user releases the slider.
       setDim(localDimRef.current);
     },
   ];

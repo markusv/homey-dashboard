@@ -21,7 +21,6 @@ export const RoomTabBar = ({
           aria-current={selected ? "page" : undefined}
           onClick={() => onChange(tab.id)}
         >
-          <sl-icon name={tab.icon} />
           <span>{tab.label}</span>
           {tab.id === ROOM_TAB.MUSIC && musicPlaying ? (
             <span className="andre-room-tab-dot" aria-hidden="true" />

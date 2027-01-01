@@ -1,7 +1,12 @@
 import React from "react";
 import classNames from "classnames";
-import { useDebouncedTarget, useLiveHeatPump } from "./hooks/useLiveHeatPump";
+import { ClimateDial } from "../ClimateDial/ClimateDial";
+import { FanArc } from "./FanArc/FanArc";
+import { useLiveHeatPump } from "./hooks/useLiveHeatPump";
 import { MODE_META } from "./HeatPumpSection.constants";
+
+const formatTemp = (value) =>
+  typeof value === "number" ? `${value.toFixed(1)}°` : "–";
 
 export const HeatPumpSection = ({ deviceId }) => {
   const heatPump = useLiveHeatPump(deviceId);
@@ -11,177 +16,123 @@ export const HeatPumpSection = ({ deviceId }) => {
     mode,
     target,
     indoor,
+    outdoor,
     fanSpeed,
-    fanSpeedOptions,
+    fanMode,
     powerful,
     availableModes,
     targetMin,
     targetMax,
-    targetStep,
     pending,
     togglePower,
     setMode,
-    setTargetTemperature,
-    setFanSpeed,
+    setFanMode,
+    nudgeTarget,
     togglePowerful,
   } = heatPump;
 
-  const [localTarget, setLocalTarget, endTargetDrag] = useDebouncedTarget(
-    target,
-    setTargetTemperature
-  );
-
   if (!available) return null;
 
-  const accent =
-    mode === "heating" ? "heat" : mode === "cooling" ? "cool" : null;
-  const sliderPercent =
-    typeof localTarget === "number"
-      ? ((localTarget - targetMin) / (targetMax - targetMin)) * 100
-      : 0;
-  const fill =
-    accent === "heat"
-      ? "#f87171"
-      : accent === "cool"
-        ? "#60a5fa"
-        : "var(--sl-color-primary-600)";
+  const accent = !on
+    ? "rgba(255,255,255,0.45)"
+    : mode === "cooling"
+      ? "#60a5fa"
+      : "#fb923c";
 
-  const sliderStyle = {
-    background: `linear-gradient(to right, ${fill} 0%, ${fill} ${sliderPercent}%, var(--sl-color-neutral-300) ${sliderPercent}%, var(--sl-color-neutral-300) 100%)`,
-    "--andre-dim-fill": fill,
-  };
+  const status = !on ? "Av" : mode === "cooling" ? "Kjøler" : "Varmer";
 
   return (
     <section
       className={classNames("andre-section", "andre-heatpump", {
         "andre-heatpump--on": on,
-        "andre-heatpump--heat": accent === "heat",
-        "andre-heatpump--cool": accent === "cool",
+        "andre-heatpump--heat": on && mode === "heating",
+        "andre-heatpump--cool": on && mode === "cooling",
         "andre-heatpump--pending": pending,
       })}
     >
-      <h2 className="andre-section-title">Varmepumpe</h2>
+      <ClimateDial
+        value={target}
+        min={targetMin}
+        max={targetMax}
+        accent={accent}
+        pending={pending}
+        onDecrease={() => nudgeTarget(-1)}
+        onIncrease={() => nudgeTarget(1)}
+      />
 
-      <div className="andre-heatpump-top">
+      <div className="andre-heatpump-temps-line">
+        Inne {formatTemp(indoor)} · Ute {formatTemp(outdoor)}
+      </div>
+
+      <div className="andre-heatpump-modes" role="group" aria-label="Modus">
+        {availableModes.map((modeId) => {
+          const meta = MODE_META[modeId];
+          if (!meta) return null;
+          return (
+            <button
+              key={modeId}
+              type="button"
+              className={classNames(
+                "andre-heatpump-mode",
+                `andre-heatpump-mode--${meta.accent}`,
+                { "andre-heatpump-mode--active": on && mode === modeId }
+              )}
+              aria-pressed={on && mode === modeId}
+              disabled={pending}
+              onClick={() => setMode(modeId)}
+            >
+              {modeId === "heating" ? <sl-icon name="fire" /> : null}
+              {meta.label}
+            </button>
+          );
+        })}
         <button
           type="button"
-          className={classNames("andre-heatpump-power", {
-            "andre-heatpump-power--on": on,
+          className={classNames("andre-heatpump-mode", {
+            "andre-heatpump-mode--active": !on,
           })}
-          aria-pressed={on}
-          aria-label={on ? "Slå av varmepumpe" : "Slå på varmepumpe"}
+          aria-pressed={!on}
           disabled={pending}
-          onClick={togglePower}
+          onClick={() => {
+            if (on) togglePower();
+          }}
         >
-          <sl-icon name="power" />
-          <span>{on ? "På" : "Av"}</span>
+          Av
         </button>
-
-        <div className="andre-heatpump-temps">
-          <div className="andre-heatpump-temp-main">
-            {typeof localTarget === "number"
-              ? `${localTarget.toFixed(1)}°`
-              : "–"}
-          </div>
-          <div className="andre-heatpump-temp-sub">
-            {typeof indoor === "number"
-              ? `Inne ${indoor.toFixed(1)}°`
-              : "Inne –"}
-          </div>
-        </div>
       </div>
 
-      {availableModes.length > 0 && (
-        <div className="andre-heatpump-modes" role="group" aria-label="Modus">
-          {availableModes.map((modeId) => {
-            const meta = MODE_META[modeId];
-            if (!meta) return null;
-            return (
-              <button
-                key={modeId}
-                type="button"
-                className={classNames(
-                  "andre-heatpump-mode",
-                  `andre-heatpump-mode--${meta.accent}`,
-                  { "andre-heatpump-mode--active": mode === modeId }
-                )}
-                aria-pressed={mode === modeId}
-                disabled={pending}
-                onClick={() => setMode(modeId)}
-              >
-                {meta.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {typeof localTarget === "number" && (
-        <div className="andre-heatpump-slider-wrap">
-          <div className="andre-heatpump-slider-labels">
-            <span>{targetMin}°</span>
-            <span>Setpunkt</span>
-            <span>{targetMax}°</span>
-          </div>
-          <input
-            type="range"
-            min={targetMin}
-            max={targetMax}
-            step={targetStep}
-            value={localTarget}
-            className="andre-dimmer-slider andre-heatpump-slider"
-            style={sliderStyle}
-            aria-label="Setpunkt temperatur"
+      <div className="andre-heatpump-fanrow">
+        <FanArc fanMode={fanMode} fanSpeed={fanSpeed} accent={accent} />
+        <div className="andre-heatpump-fan-actions">
+          <button
+            type="button"
+            className={classNames("andre-heatpump-chip", {
+              "andre-heatpump-chip--active": fanMode === "auto",
+            })}
+            aria-pressed={fanMode === "auto"}
             disabled={pending}
-            onChange={(event) => {
-              event.stopPropagation();
-              setLocalTarget(Number(event.target.value));
-            }}
-            onPointerDown={(event) => event.stopPropagation()}
-            onPointerUp={endTargetDrag}
-            onTouchEnd={endTargetDrag}
-            onMouseUp={endTargetDrag}
-          />
-        </div>
-      )}
-
-      <div
-        className="andre-heatpump-speed"
-        role="group"
-        aria-label="Viftehastighet"
-      >
-        <div className="andre-heatpump-row-label">Vifte</div>
-        <div className="andre-heatpump-speed-buttons">
-          {fanSpeedOptions.map((speed) => (
-            <button
-              key={speed}
-              type="button"
-              className={classNames("andre-heatpump-chip", {
-                "andre-heatpump-chip--active":
-                  String(fanSpeed) === String(speed),
-              })}
-              aria-pressed={String(fanSpeed) === String(speed)}
-              disabled={pending}
-              onClick={() => setFanSpeed(speed)}
-            >
-              {speed}
-            </button>
-          ))}
+            onClick={() => setFanMode("auto")}
+          >
+            Auto
+          </button>
+          <button
+            type="button"
+            className={classNames("andre-heatpump-powerful", {
+              "andre-heatpump-powerful--on": powerful,
+            })}
+            aria-pressed={powerful}
+            disabled={pending}
+            onClick={togglePowerful}
+          >
+            Powerful
+          </button>
         </div>
       </div>
 
-      <button
-        type="button"
-        className={classNames("andre-heatpump-powerful", {
-          "andre-heatpump-powerful--on": powerful,
-        })}
-        aria-pressed={powerful}
-        disabled={pending}
-        onClick={togglePowerful}
-      >
-        <sl-icon name="lightning-charge" />
-        <span>{powerful ? "Powerful på" : "Powerful av"}</span>
-      </button>
+      <div className="andre-heatpump-status">
+        {status}
+        {typeof target === "number" ? ` · ${Math.round(target)}° mål` : ""}
+      </div>
     </section>
   );
 };

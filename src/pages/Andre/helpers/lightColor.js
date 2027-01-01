@@ -42,6 +42,24 @@ export const cssHexToHomey = (hex) => {
   };
 };
 
+export const hueToHomeyColor = (hueDegrees) => {
+  const hue = (((Number(hueDegrees) % 360) + 360) % 360) / 360;
+  return {
+    light_hue: hue,
+    light_saturation: 1,
+  };
+};
+
+export const getLightHueDegrees = (lights) => {
+  const colorLight = lights.find(
+    (light) =>
+      light?.capabilities?.includes("light_hue") &&
+      typeof light?.capabilitiesObj?.light_hue?.value === "number"
+  );
+  if (!colorLight) return 0;
+  return Math.round(colorLight.capabilitiesObj.light_hue.value * 360);
+};
+
 export const getLightGroupColor = (lights) => {
   const colorLight = lights.find(
     (light) =>
