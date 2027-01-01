@@ -111,8 +111,25 @@
 }
 
 .sonos-buttons {
+  display: grid;
+  grid-template-columns: 44px auto 44px;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.sonos-buttons-side,
+.sonos-buttons-transport {
   display: flex;
   align-items: center;
+  justify-content: center;
+}
+
+.sonos-buttons-side {
+  width: 44px;
+  height: 44px;
+}
+
+.sonos-buttons-transport {
   gap: 12px;
 }
 
@@ -126,6 +143,7 @@
 .sonos-next,
 .sonos-prev,
 .sonos-shuffle,
+.sonos-repeat,
 .sonos-favorite-button {
   border: none;
   background-color: transparent;
@@ -166,7 +184,8 @@
 .sonos-next,
 .sonos-prev,
 .sonos-favorite-button,
-.sonos-shuffle {
+.sonos-shuffle,
+.sonos-repeat {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -190,7 +209,8 @@
   background-color: rgba(255, 255, 255, 0.12);
 }
 
-.sonos-shuffle {
+.sonos-shuffle,
+.sonos-repeat {
   background-image: none;
   background-size: auto;
   display: flex;
@@ -198,17 +218,20 @@
   justify-content: center;
 }
 
-.sonos-shuffle:active {
+.sonos-shuffle:active,
+.sonos-repeat:active {
   transform: scale(0.92);
   background-color: rgba(255, 255, 255, 0.12);
 }
 
-.sonos-shuffle-icon {
+.sonos-shuffle-icon,
+.sonos-repeat-icon {
   width: 22px;
   height: 22px;
 }
 
-.sonos-shuffle-on {
+.sonos-shuffle-on,
+.sonos-repeat-on {
   background-color: white;
 }
 

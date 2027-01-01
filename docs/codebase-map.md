@@ -72,7 +72,7 @@ Stue `/` shows **Lys av** at the end of Stemninger, then **Morgendagen** and **U
 
 ### Music Assistant speakers
 
-Dashboards talk to Music Assistant directly. Homey is not used for speaker list, now playing, transport, volume, shuffle, favorites playback, or queue. The Express server holds one websocket to `ws://…:8095/ws` with `MUSIC_ASSISTANT_TOKEN`, keeps the six dashboard players in memory, and pushes snapshots to the browser with `GET /api/read/music/speakers/events` (SSE). `GET /api/read/music/speakers` returns the same snapshot. Transport and play commands go to `POST /api/music/speakers/command` (`play`, `pause`, `play_pause`, `next`, `previous`, `shuffle`, `volume`, `play_media`) and the server forwards them on the websocket. Player ids are Music Assistant `player_id`s in `SPEAKER_LIST_ORDER`.
+Dashboards talk to Music Assistant directly. Homey is not used for speaker list, now playing, transport, volume, shuffle, repeat, favorites playback, or queue. The Express server holds one websocket to `ws://…:8095/ws` with `MUSIC_ASSISTANT_TOKEN`, keeps the six dashboard players in memory, and pushes snapshots to the browser with `GET /api/read/music/speakers/events` (SSE). `GET /api/read/music/speakers` returns the same snapshot. Transport and play commands go to `POST /api/music/speakers/command` (`play`, `pause`, `play_pause`, `next`, `previous`, `shuffle`, `repeat`, `volume`, `play_media`) and the server forwards them on the websocket. Repeat cycles `off` → `all` → `one`. Player ids are Music Assistant `player_id`s in `SPEAKER_LIST_ORDER`.
 
 ### Music Assistant favorites
 

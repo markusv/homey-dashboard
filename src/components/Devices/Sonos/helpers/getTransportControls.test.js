@@ -6,6 +6,7 @@ describe("getTransportControls", () => {
     expect(getTransportControls(undefined)).toEqual({
       pending: true,
       showShuffle: false,
+      showRepeat: false,
       showPrev: true,
       showNext: true,
       isPlaying: false,
@@ -17,12 +18,14 @@ describe("getTransportControls", () => {
       getTransportControls({
         playing: true,
         canShuffle: true,
+        canRepeat: true,
         canPrev: true,
         canNext: true,
       })
     ).toEqual({
       pending: false,
       showShuffle: true,
+      showRepeat: true,
       showPrev: true,
       showNext: true,
       isPlaying: true,

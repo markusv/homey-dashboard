@@ -244,6 +244,13 @@ export const runSpeakerCommand = async (playerId, action, value) => {
       shuffle_enabled: Boolean(value),
     });
   }
+  if (action === "repeat") {
+    const repeatMode = value === "one" || value === "all" ? value : "off";
+    return sendMusicAssistantCommand("player_queues/repeat", {
+      queue_id: playerId,
+      repeat_mode: repeatMode,
+    });
+  }
   if (action === "volume") {
     const volume = Math.max(0, Math.min(100, Math.round(Number(value))));
     return sendMusicAssistantCommand("players/cmd/volume_set", {

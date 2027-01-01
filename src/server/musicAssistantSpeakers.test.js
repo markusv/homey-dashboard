@@ -32,7 +32,11 @@ describe("mapMusicAssistantSpeaker", () => {
             image_url: "http://cover",
           },
         },
-        queue: { queue_id: KITCHEN_SPEAKER_ID, shuffle_enabled: true },
+        queue: {
+          queue_id: KITCHEN_SPEAKER_ID,
+          shuffle_enabled: true,
+          repeat_mode: "all",
+        },
       })
     ).toMatchObject({
       id: KITCHEN_SPEAKER_ID,
@@ -42,6 +46,7 @@ describe("mapMusicAssistantSpeaker", () => {
       artist: "P7",
       volume: 18,
       shuffle: true,
+      repeatMode: "all",
       canNext: true,
       canPrev: true,
     });

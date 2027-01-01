@@ -69,10 +69,15 @@ export const mapMusicAssistantSpeaker = ({
       null,
     volume,
     shuffle: Boolean(queue?.shuffle_enabled),
+    repeatMode:
+      queue?.repeat_mode === "one" || queue?.repeat_mode === "all"
+        ? queue.repeat_mode
+        : "off",
     canPlayPause: true,
     canNext: true,
     canPrev: true,
     canShuffle: true,
+    canRepeat: true,
   };
 };
 
