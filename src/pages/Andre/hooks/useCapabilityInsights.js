@@ -7,6 +7,24 @@ const RANGE_TO_RESOLUTION = {
 };
 
 const LOADING_DELAY_MS = 500;
+const insightsCache = new Map();
+
+const cacheKey = (deviceId, capabilityId, range) =>
+  `${deviceId}|${capabilityId}|${range}`;
+
+const readCachedInsights = (deviceId, capabilityId, range) => {
+  if (!deviceId || !capabilityId) return null;
+  return insightsCache.get(cacheKey(deviceId, capabilityId, range)) || null;
+};
+
+const emptyInsights = {
+  status: "idle",
+  current: null,
+  points: [],
+  unit: null,
+  error: null,
+  showLoading: false,
+};
 
 /**
  * Fetch Homey Insights for a device capability.
@@ -17,14 +35,9 @@ export const useCapabilityInsights = (
   capabilityId,
   range = "day"
 ) => {
-  const [state, setState] = useState({
-    status: "idle",
-    current: null,
-    points: [],
-    unit: null,
-    error: null,
-    showLoading: false,
-  });
+  const [state, setState] = useState(
+    () => readCachedInsights(deviceId, capabilityId, range) || emptyInsights
+  );
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -33,9 +46,10 @@ export const useCapabilityInsights = (
     const requestId = ++requestIdRef.current;
     let cancelled = false;
     let loadingTimer;
+    const cached = readCachedInsights(deviceId, capabilityId, range);
 
     setState((prev) => ({
-      ...prev,
+      ...(cached || prev),
       status: "loading",
       error: null,
       showLoading: false,
@@ -64,14 +78,16 @@ export const useCapabilityInsights = (
         }
         const data = await response.json();
         if (cancelled || requestId !== requestIdRef.current) return;
-        setState({
+        const next = {
           status: "ready",
           current: data.current,
           points: data.points || [],
           unit: data.unit ?? null,
           error: null,
           showLoading: false,
-        });
+        };
+        insightsCache.set(cacheKey(deviceId, capabilityId, range), next);
+        setState(next);
       } catch (error) {
         if (cancelled || requestId !== requestIdRef.current) return;
         setState((prev) => ({

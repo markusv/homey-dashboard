@@ -1933,13 +1933,13 @@ sl-button.audiopro-focused-buttton::part(base) {
   min-height: 0;
 }
 
-.andre-room-detail-body:has(.andre-music-tab--player) {
+.andre-room-detail-body--music-player {
   overflow: hidden;
   padding-bottom: 0;
 }
 
-.andre-room-detail-body:has(.andre-music-tab--player) > *,
-.andre-room-tab-pane:has(.andre-music-tab--player),
+.andre-room-detail-body--music-player > *,
+.andre-room-detail-body--music-player .andre-room-tab-pane,
 .andre-music-tab--player,
 .andre-music-tab--player .andre-music-pane {
   flex: 1;
@@ -2663,6 +2663,157 @@ sl-button.audiopro-focused-buttton::part(base) {
 .andre-floorheat .andre-section-title,
 .andre-heatpump .andre-section-title {
   text-align: left;
+}
+
+.andre-skeleton {
+  display: block;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  animation: andre-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.andre-skeleton--tile-value {
+  width: 58%;
+  height: 1.25rem;
+  margin: 0 auto;
+}
+
+.andre-skeleton--dial-value {
+  width: 4.6rem;
+  height: 2.6rem;
+  margin: 0 auto;
+}
+
+.andre-skeleton--line {
+  width: 46%;
+  height: 1rem;
+  margin: 0 auto;
+}
+
+.andre-skeleton--temp-current {
+  width: 5.5rem;
+  height: 2rem;
+  margin: 0 auto;
+}
+
+.andre-skeleton--air-score {
+  width: 4.5rem;
+  height: 1.4rem;
+}
+
+.andre-skeleton--air-value {
+  width: 4.2rem;
+  height: 1.85rem;
+}
+
+.andre-skeleton--section-title {
+  width: 38%;
+  height: 1.2rem;
+  margin-bottom: 12px;
+}
+
+.andre-skeleton--album {
+  width: min(180px, 50vw);
+  height: min(180px, 50vw);
+  border-radius: 8px;
+}
+
+.andre-skeleton--track-title {
+  width: 72%;
+  height: 1.5rem;
+  margin: 0 auto;
+}
+
+.andre-skeleton--track-subtitle {
+  width: 42%;
+  height: 1rem;
+  margin: 8px auto 0;
+}
+
+.andre-skeleton--round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.andre-skeleton--round-lg {
+  width: 56px;
+  height: 56px;
+}
+
+.andre-skeleton--volume {
+  width: 90%;
+  height: 7px;
+  margin: 0 auto;
+}
+
+.andre-skeleton--favorites-button {
+  width: 100%;
+  height: 56px;
+  border-radius: 16px;
+}
+
+.andre-skeleton--track-index {
+  width: 16px;
+  height: 14px;
+}
+
+.andre-skeleton--track-art {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+
+.andre-skeleton--track-name {
+  width: 68%;
+  height: 1rem;
+}
+
+.andre-skeleton--track-artist {
+  width: 44%;
+  height: 0.85rem;
+  margin-top: 6px;
+}
+
+.andre-skeleton--track-duration {
+  width: 2.4rem;
+  height: 0.85rem;
+}
+
+.andre-playlist-track--skeleton {
+  pointer-events: none;
+}
+
+.andre-music-player-skeleton-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+
+.andre-temp-chart--skeleton {
+  animation: andre-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+.andre-climate-dial-value .andre-skeleton {
+  display: inline-block;
+}
+
+@keyframes andre-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .andre-skeleton,
+  .andre-temp-chart--skeleton {
+    animation: none;
+  }
 }
 
 /* Exact kiosk viewport helper when opened in a fixed frame */

@@ -7,6 +7,8 @@ import { AIR_QUALITY_STATUS_COLORS } from "../../helpers/airQuality.constants";
 import { getCo2ChartThresholds } from "../../helpers/getCo2ChartThresholds";
 import { getCo2Status } from "../../helpers/getCo2Status";
 import { RANGES } from "./TemperatureSection.constants";
+import { getDeviceById } from "../../helpers/getDeviceById";
+import { Skeleton } from "../../common/Skeleton/Skeleton";
 
 const useTemperatureInsights = (deviceId, range) =>
   useCapabilityInsights(deviceId, "measure_temperature", range);
@@ -472,12 +474,15 @@ const ClimateChart = ({ tempPoints, co2Points, range, showTemp, showCo2 }) => {
   );
 };
 
-export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
+export const TemperatureSection = ({ deviceId, co2DeviceId, devices }) => {
   const [range, setRange] = useState("day");
   const [showTempSeries, setShowTempSeries] = useState(true);
   const [showCo2Series, setShowCo2Series] = useState(true);
   const tempInsights = useTemperatureInsights(deviceId, range);
-  const [co2Device, setCo2Device] = useGetDevice(co2DeviceId);
+  const [co2Device, setCo2Device] = useGetDevice(
+    co2DeviceId,
+    getDeviceById(devices, co2DeviceId)
+  );
   const hasCo2 = co2Device?.capabilities?.includes("measure_co2");
   const co2Insights = useCapabilityInsights(
     hasCo2 ? co2DeviceId : null,
@@ -485,7 +490,10 @@ export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
     range
   );
 
-  const [device, setDevice] = useGetDevice(deviceId);
+  const [device, setDevice] = useGetDevice(
+    deviceId,
+    getDeviceById(devices, deviceId)
+  );
   useMakeCapabilityInstance(device, setDevice, "measure_temperature");
   useMakeCapabilityInstance(
     hasCo2 ? co2Device : null,
@@ -515,9 +523,6 @@ export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
     (showTempSeries && hasTempChart) ||
     (showCo2Series && hasCo2 && hasCo2Chart);
   const hasChart = hasTempChart || (hasCo2 && hasCo2Chart);
-  const showLoading =
-    (tempInsights.showLoading && !hasTempChart) ||
-    (hasCo2 && co2Insights.showLoading && !hasCo2Chart);
   const showError =
     tempInsights.status === "error" &&
     co2Insights.status === "error" &&
@@ -531,7 +536,13 @@ export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
 
       <div className="andre-temp-current-row">
         <div className="andre-temp-current">
-          {typeof currentTemp === "number" ? `${currentTemp.toFixed(1)}°` : "–"}
+          {typeof currentTemp === "number" ? (
+            `${currentTemp.toFixed(1)}°`
+          ) : !device ? (
+            <Skeleton className="andre-skeleton--temp-current" />
+          ) : (
+            "–"
+          )}
         </div>
         {hasCo2 && (
           <div
@@ -547,6 +558,8 @@ export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
                 {Math.round(currentCo2)}
                 <span className="andre-temp-current-unit">ppm CO₂</span>
               </>
+            ) : !co2Device ? (
+              <Skeleton className="andre-skeleton--temp-current" />
             ) : (
               "–"
             )}
@@ -554,7 +567,7 @@ export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
         )}
       </div>
 
-      {hasCo2 && hasChart && (
+      {hasCo2 && (
         <div className="andre-temp-legend" role="group" aria-label="Vis serier">
           <button
             type="button"
@@ -596,11 +609,12 @@ export const TemperatureSection = ({ deviceId, co2DeviceId }) => {
         {hasChart && !hasVisibleChart && (
           <div className="andre-temp-status">Slå på minst én serie</div>
         )}
-        {!hasChart && showLoading && (
-          <div className="andre-temp-status">Henter historikk…</div>
-        )}
-        {!hasChart && !showLoading && tempInsights.status === "loading" && (
-          <div className="andre-temp-chart andre-temp-chart--empty" />
+        {!hasChart && tempInsights.status !== "error" && (
+          <div
+            className="andre-temp-chart andre-temp-chart--empty andre-temp-chart--skeleton"
+            aria-busy="true"
+            aria-label="Laster historikk"
+          />
         )}
         {tempInsights.showLoading && hasVisibleChart && (
           <div className="andre-temp-loading-overlay">Henter historikk…</div>

@@ -1,6 +1,7 @@
 import React from "react";
 import { PlaylistTrackList } from "../PlaylistTrackList/PlaylistTrackList";
 import { usePlaylistTracks } from "../hooks/usePlaylistTracks";
+import { TrackListSkeleton } from "../TrackListSkeleton/TrackListSkeleton";
 
 export const PlaylistDetail = ({
   playlist,
@@ -53,9 +54,7 @@ export const PlaylistDetail = ({
         </div>
       </div>
 
-      {status === "loading" && (
-        <div className="andre-temp-status">Laster sanger…</div>
-      )}
+      {status === "loading" && <TrackListSkeleton />}
       {status === "error" && <div className="andre-temp-status">{error}</div>}
       {status === "ready" && !tracks.length && (
         <div className="andre-temp-status">Ingen sanger i spillelisten</div>

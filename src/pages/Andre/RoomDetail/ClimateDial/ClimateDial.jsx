@@ -1,5 +1,6 @@
 import React from "react";
 import classNames from "classnames";
+import { Skeleton } from "../../common/Skeleton/Skeleton";
 
 const RADIUS = 78;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -12,6 +13,7 @@ export const ClimateDial = ({
   accent = "var(--andre-room-accent, #a78bfa)",
   caption = "Settpunkt",
   pending = false,
+  loading = false,
   onDecrease,
   onIncrease,
 }) => {
@@ -65,7 +67,13 @@ export const ClimateDial = ({
           ) : null}
         </svg>
         <div className="andre-climate-dial-value">
-          {typeof value === "number" ? `${value.toFixed(1)}°` : "–"}
+          {loading ? (
+            <Skeleton className="andre-skeleton--dial-value" />
+          ) : typeof value === "number" ? (
+            `${value.toFixed(1)}°`
+          ) : (
+            "–"
+          )}
         </div>
         <div className="andre-climate-dial-caption">{caption}</div>
       </div>

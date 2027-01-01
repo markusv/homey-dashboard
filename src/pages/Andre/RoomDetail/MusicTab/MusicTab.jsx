@@ -14,7 +14,10 @@ import {
   playMusicAssistantFavorite,
   prefetchMusicAssistantFavorites,
 } from "../../../../components/Devices/Speakers/hooks/useGetMusicAssistantFavorites";
-import { useMusicSpeaker } from "../../../../components/Devices/Speakers/hooks/useMusicSpeakers";
+import {
+  useMusicSpeaker,
+  useMusicSpeakersReady,
+} from "../../../../components/Devices/Speakers/hooks/useMusicSpeakers";
 import { useActionLock } from "../../hooks/useActionLock";
 import { getMusicStartView } from "./helpers/getMusicStartView";
 import { isPlaylistFavorite } from "./helpers/isPlaylistFavorite";
@@ -22,6 +25,7 @@ import { MUSIC_TRANSITION, MUSIC_VIEW } from "./MusicTab.constants";
 import { PlaylistDetail } from "./PlaylistDetail/PlaylistDetail";
 import { SpeakerQueue } from "./SpeakerQueue/SpeakerQueue";
 import { playSpeakerQueueTrack } from "./hooks/useSpeakerQueue";
+import { MusicTabSkeleton } from "./MusicTabSkeleton/MusicTabSkeleton";
 import "../../../../components/Devices/Sonos/sonos.css";
 
 const musicViewTransition = {
@@ -77,8 +81,15 @@ const MiniPlayer = ({ speaker, onOpen }) => {
   );
 };
 
-export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
-  const speaker = useMusicSpeaker(deviceId);
+export const MusicTab = ({
+  deviceId,
+  speaker: speakerHint,
+  onPlayerArtChange,
+  onPlayerLayoutChange,
+}) => {
+  const liveSpeaker = useMusicSpeaker(deviceId);
+  const speaker = liveSpeaker || speakerHint;
+  const speakersReady = useMusicSpeakersReady();
   const [view, setView] = useState();
   const [playlist, setPlaylist] = useState();
   const [playError, setPlayError] = useState();
@@ -106,6 +117,11 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
     }
     return undefined;
   }, [activeView, onPlayerArtChange]);
+
+  useEffect(() => {
+    onPlayerLayoutChange?.(activeView === MUSIC_VIEW.PLAYER);
+    return () => onPlayerLayoutChange?.(false);
+  }, [activeView, onPlayerLayoutChange]);
 
   const navigate = (nextView, type) => {
     startTransition(() => {
@@ -167,8 +183,14 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
 
   if (!deviceId) return null;
 
-  if (!speaker || !activeView) {
-    return <div className="andre-temp-status">Laster høyttaler…</div>;
+  if (!speakersReady || !speaker || !activeView) {
+    const hintTrack =
+      typeof speakerHint?.track === "string" ? speakerHint.track.trim() : "";
+    return (
+      <MusicTabSkeleton
+        player={Boolean(hintTrack) || speakerHint?.playing === true}
+      />
+    );
   }
 
   return (

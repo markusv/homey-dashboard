@@ -1,6 +1,8 @@
 import React from "react";
 import { PlaylistTrackList } from "../PlaylistTrackList/PlaylistTrackList";
+import { TrackListSkeleton } from "../TrackListSkeleton/TrackListSkeleton";
 import { useSpeakerQueue } from "../hooks/useSpeakerQueue";
+import { Skeleton } from "../../../common/Skeleton/Skeleton";
 
 export const SpeakerQueue = ({
   deviceId,
@@ -14,7 +16,12 @@ export const SpeakerQueue = ({
   );
 
   if (status === "loading" && !tracks.length) {
-    return <div className="andre-temp-status">Laster sanger…</div>;
+    return (
+      <section className="andre-section andre-music-queue" aria-busy="true">
+        <Skeleton className="andre-skeleton--section-title" />
+        <TrackListSkeleton />
+      </section>
+    );
   }
 
   if (status === "error") {

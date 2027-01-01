@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 let speakers = [];
+let speakersReady = false;
 let started = false;
 const listeners = new Set();
 
@@ -10,6 +11,7 @@ const emit = () => {
 
 const setSpeakers = (next) => {
   speakers = Array.isArray(next) ? next : [];
+  speakersReady = true;
   emit();
 };
 
@@ -20,7 +22,10 @@ const startMusicSpeakers = () => {
   fetch("/api/read/music/speakers")
     .then((response) => response.json())
     .then((body) => setSpeakers(body.speakers))
-    .catch(() => {});
+    .catch(() => {
+      speakersReady = true;
+      emit();
+    });
 
   const source = new EventSource("/api/read/music/speakers/events");
   source.onmessage = (event) => {
@@ -48,6 +53,11 @@ export const useMusicSpeaker = (playerId) => {
   const list = useMusicSpeakers();
   return list.find((speaker) => speaker.id === playerId);
 };
+
+const getReadySnapshot = () => speakersReady;
+
+export const useMusicSpeakersReady = () =>
+  useSyncExternalStore(subscribe, getReadySnapshot, getReadySnapshot);
 
 export const sendMusicSpeakerCommand = async (playerId, action, value) => {
   const response = await fetch("/api/music/speakers/command", {

@@ -1,12 +1,15 @@
 import React, {
+  Activity,
   addTransitionType,
   startTransition,
+  useEffect,
   useMemo,
   useState,
   ViewTransition,
 } from "react";
 import { SlButton } from "@shoelace-style/shoelace/dist/react";
 import { useMusicSpeaker } from "../../../components/Devices/Speakers/hooks/useMusicSpeakers";
+import { prefetchMusicAssistantFavorites } from "../../../components/Devices/Speakers/hooks/useGetMusicAssistantFavorites";
 import { useLiveRoomLights } from "../hooks/useLiveRoomLights";
 import { useLiveRoomBlinds } from "../hooks/useLiveRoomBlinds";
 import { useLiveAirQuality } from "../hooks/useLiveAirQuality";
@@ -43,16 +46,22 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
   const tabs = useMemo(() => getRoomTabs(room), [room]);
   const [activeTab, setActiveTab] = useState(ROOM_TAB.ROOM);
   const [musicArtUrl, setMusicArtUrl] = useState();
+  const [musicPlayerLayout, setMusicPlayerLayout] = useState(false);
   const lightState = useLiveRoomLights(devices, room, zones);
   const blindState = useLiveRoomBlinds(devices, room);
   const {
     deviceId: airQualityDeviceId,
     detailReadings,
+    detailMetrics,
     overallStatus,
   } = useLiveAirQuality(devices, room);
   const speaker = useMusicSpeaker(room.speakerDeviceId);
   const musicPlaying = speaker?.playing === true;
   const showMusicArt = activeTab === ROOM_TAB.MUSIC && Boolean(musicArtUrl);
+
+  useEffect(() => {
+    if (room.speakerDeviceId) prefetchMusicAssistantFavorites();
+  }, [room.speakerDeviceId]);
 
   const changeTab = (nextTab) => {
     if (nextTab === activeTab) return;
@@ -63,6 +72,13 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
     startTransition(() => {
       addTransitionType(direction);
       setActiveTab(nextTab);
+      if (nextTab !== ROOM_TAB.MUSIC) {
+        setMusicPlayerLayout(false);
+        return;
+      }
+      const trackName =
+        typeof speaker?.track === "string" ? speaker.track.trim() : "";
+      setMusicPlayerLayout(Boolean(trackName) || speaker?.playing === true);
     });
   };
 
@@ -95,68 +111,91 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
         <h1 className="andre-room-detail-title">{room.name}</h1>
       </header>
 
-      <div className="andre-room-detail-body">
-        <ViewTransition
-          key={activeTab}
-          {...roomTabTransition}
-          default="none"
-          update="none"
-        >
-          <div className="andre-room-tab-pane">
-            {activeTab === ROOM_TAB.ROOM && (
-              <>
-                <FlowsSection
-                  flows={room.flows}
-                  vacuumDeviceId={room.vacuumDeviceId}
-                  fanDeviceId={room.fanDeviceId}
-                  lightState={lightState}
-                  blindState={blindState}
-                />
-                <LightsSection
-                  lightState={lightState}
-                  onOffOnly={room.lightsOnOffOnly === true}
-                />
-              </>
-            )}
+      <div
+        className={
+          musicPlayerLayout && activeTab === ROOM_TAB.MUSIC
+            ? "andre-room-detail-body andre-room-detail-body--music-player"
+            : "andre-room-detail-body"
+        }
+      >
+        {tabs.map((tab) => (
+          <Activity
+            key={tab.id}
+            mode={activeTab === tab.id ? "visible" : "hidden"}
+            name={tab.id}
+          >
+            <ViewTransition {...roomTabTransition} default="none" update="none">
+              <div className="andre-room-tab-pane">
+                {tab.id === ROOM_TAB.ROOM && (
+                  <>
+                    <FlowsSection
+                      flows={room.flows}
+                      vacuumDeviceId={room.vacuumDeviceId}
+                      fanDeviceId={room.fanDeviceId}
+                      lightState={lightState}
+                      blindState={blindState}
+                    />
+                    <LightsSection
+                      lightState={lightState}
+                      onOffOnly={room.lightsOnOffOnly === true}
+                    />
+                  </>
+                )}
 
-            {activeTab === ROOM_TAB.CLIMATE && (
-              <>
-                {room.temperatureDeviceId && (
-                  <ClimateSummary deviceId={room.temperatureDeviceId} />
+                {tab.id === ROOM_TAB.CLIMATE && (
+                  <>
+                    {room.temperatureDeviceId && (
+                      <ClimateSummary
+                        deviceId={room.temperatureDeviceId}
+                        devices={devices}
+                      />
+                    )}
+                    {room.heatPumpDeviceId && (
+                      <HeatPumpSection
+                        deviceId={room.heatPumpDeviceId}
+                        devices={devices}
+                      />
+                    )}
+                    {room.heaterDeviceId && (
+                      <HeaterSection
+                        deviceId={room.heaterDeviceId}
+                        devices={devices}
+                      />
+                    )}
+                    {room.floorHeatDeviceId && (
+                      <FloorHeatSection
+                        deviceId={room.floorHeatDeviceId}
+                        devices={devices}
+                        title={room.floorHeatLabel || "Gulvvarme"}
+                      />
+                    )}
+                    {room.temperatureDeviceId && (
+                      <TemperatureSection
+                        deviceId={room.temperatureDeviceId}
+                        co2DeviceId={airQualityDeviceId}
+                        devices={devices}
+                      />
+                    )}
+                    <AirQualitySection
+                      readings={detailReadings}
+                      metrics={detailMetrics}
+                      overallStatus={overallStatus}
+                    />
+                  </>
                 )}
-                {room.heatPumpDeviceId && (
-                  <HeatPumpSection deviceId={room.heatPumpDeviceId} />
-                )}
-                {room.heaterDeviceId && (
-                  <HeaterSection deviceId={room.heaterDeviceId} />
-                )}
-                {room.floorHeatDeviceId && (
-                  <FloorHeatSection
-                    deviceId={room.floorHeatDeviceId}
-                    title={room.floorHeatLabel || "Gulvvarme"}
+
+                {tab.id === ROOM_TAB.MUSIC && room.speakerDeviceId && (
+                  <MusicTab
+                    deviceId={room.speakerDeviceId}
+                    speaker={speaker}
+                    onPlayerArtChange={setMusicArtUrl}
+                    onPlayerLayoutChange={setMusicPlayerLayout}
                   />
                 )}
-                {room.temperatureDeviceId && (
-                  <TemperatureSection
-                    deviceId={room.temperatureDeviceId}
-                    co2DeviceId={airQualityDeviceId}
-                  />
-                )}
-                <AirQualitySection
-                  readings={detailReadings}
-                  overallStatus={overallStatus}
-                />
-              </>
-            )}
-
-            {activeTab === ROOM_TAB.MUSIC && room.speakerDeviceId && (
-              <MusicTab
-                deviceId={room.speakerDeviceId}
-                onPlayerArtChange={setMusicArtUrl}
-              />
-            )}
-          </div>
-        </ViewTransition>
+              </div>
+            </ViewTransition>
+          </Activity>
+        ))}
       </div>
 
       <RoomTabBar

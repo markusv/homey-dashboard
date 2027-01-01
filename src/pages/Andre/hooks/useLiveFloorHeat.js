@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useGetDevice } from "../../../components/Devices/helpers/useGetDevice";
 import { updateCapabilityOnDevice } from "../../../components/Devices/helpers/updateCapabolityOnDevice";
 import { getHomey } from "../../../helpers/getHomey";
 import { subscribeDeviceCapability } from "../helpers/subscribeDeviceCapability";
 import { useActionLock } from "./useActionLock";
+import { getDeviceById } from "../helpers/getDeviceById";
 
 const TRACKED_CAPS = [
   "onoff",
@@ -14,19 +15,34 @@ const TRACKED_CAPS = [
   "measure_power",
 ];
 
-export const useLiveFloorHeat = (deviceId) => {
-  const [device, setDevice] = useGetDevice(deviceId);
+export const useLiveFloorHeat = (deviceId, devices) => {
+  const [device, setDevice] = useGetDevice(
+    deviceId,
+    getDeviceById(devices, deviceId)
+  );
   const [run, pending] = useActionLock();
   const deviceRef = useRef(device);
   deviceRef.current = device;
+  const homeyDeviceRef = useRef(null);
+  if (device?.id && typeof device.makeCapabilityInstance === "function") {
+    homeyDeviceRef.current = device;
+  }
+
+  const capsKey = useMemo(() => {
+    if (!device?.capabilities?.length) return "";
+    return TRACKED_CAPS.filter((cap) => device.capabilities.includes(cap)).join(
+      "|"
+    );
+  }, [device]);
 
   useEffect(() => {
-    if (!device) return undefined;
+    const homeyDevice = homeyDeviceRef.current;
+    if (!homeyDevice || !capsKey) return undefined;
     const tracked = TRACKED_CAPS.filter((cap) =>
-      device.capabilities?.includes(cap)
+      homeyDevice.capabilities?.includes(cap)
     );
     const unsubs = tracked.map((capability) =>
-      subscribeDeviceCapability(device, capability, (value) => {
+      subscribeDeviceCapability(homeyDevice, capability, (value) => {
         setDevice((current) =>
           current
             ? updateCapabilityOnDevice(current, capability, value)
@@ -35,7 +51,7 @@ export const useLiveFloorHeat = (deviceId) => {
       })
     );
     return () => unsubs.forEach((unsub) => unsub());
-  }, [device, setDevice]);
+  }, [device?.id, capsKey, setDevice]);
 
   const setCapability = useCallback(
     async (capabilityId, value) => {

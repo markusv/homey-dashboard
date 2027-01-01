@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useGetDevice } from "../../../components/Devices/helpers/useGetDevice";
+import { getDeviceById } from "../helpers/getDeviceById";
 import { updateCapabilityOnDevice } from "../../../components/Devices/helpers/updateCapabolityOnDevice";
 import { subscribeDeviceCapability } from "../helpers/subscribeDeviceCapability";
 import { getRoomAirQualityDeviceId } from "../helpers/getRoomAirQualityDevice";
@@ -13,24 +14,32 @@ export const useLiveAirQuality = (devices, room) => {
     () => getRoomAirQualityDeviceId(devices, room),
     [devices, room]
   );
-  const [device, setDevice] = useGetDevice(deviceId);
+  const [device, setDevice] = useGetDevice(
+    deviceId,
+    getDeviceById(devices, deviceId)
+  );
   const [liveValues, setLiveValues] = useState({});
+  const homeyDeviceRef = useRef(null);
+  if (device?.id && typeof device.makeCapabilityInstance === "function") {
+    homeyDeviceRef.current = device;
+  }
 
   const metrics = useMemo(() => getMetricsForDevice(device), [device]);
   const detailMetrics = useMemo(() => getDetailMetrics(device), [device]);
   const metricsKey = detailMetrics.map((metric) => metric.capability).join("|");
 
   useEffect(() => {
-    if (!device || !metricsKey) {
+    const homeyDevice = homeyDeviceRef.current;
+    if (!homeyDevice || !metricsKey) {
       setLiveValues({});
       return undefined;
     }
 
-    const tracked = getDetailMetrics(device);
+    const tracked = getDetailMetrics(homeyDevice);
 
     setLiveValues(
       tracked.reduce((acc, metric) => {
-        const value = device.capabilitiesObj?.[metric.capability]?.value;
+        const value = homeyDevice.capabilitiesObj?.[metric.capability]?.value;
         if (typeof value === "number") {
           acc[metric.capability] = value;
         }
@@ -39,7 +48,7 @@ export const useLiveAirQuality = (devices, room) => {
     );
 
     const unsubs = tracked.map((metric) =>
-      subscribeDeviceCapability(device, metric.capability, (value) => {
+      subscribeDeviceCapability(homeyDevice, metric.capability, (value) => {
         setLiveValues((prev) => ({ ...prev, [metric.capability]: value }));
         setDevice((current) =>
           current
@@ -80,6 +89,7 @@ export const useLiveAirQuality = (devices, room) => {
     hasAirQuality: metrics.length > 0,
     readings,
     detailReadings,
+    detailMetrics,
     overallStatus,
   };
 };

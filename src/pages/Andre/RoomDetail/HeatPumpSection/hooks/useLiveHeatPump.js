@@ -4,6 +4,7 @@ import { updateCapabilityOnDevice } from "../../../../../components/Devices/help
 import { getHomey } from "../../../../../helpers/getHomey";
 import { subscribeDeviceCapability } from "../../../helpers/subscribeDeviceCapability";
 import { useActionLock } from "../../../hooks/useActionLock";
+import { getDeviceById } from "../../../helpers/getDeviceById";
 
 const TRACKED_CAPS = [
   "onoff",
@@ -24,11 +25,18 @@ const MODE_LABELS = {
   dry: "Tørr",
 };
 
-export const useLiveHeatPump = (deviceId) => {
-  const [device, setDevice] = useGetDevice(deviceId);
+export const useLiveHeatPump = (deviceId, devices) => {
+  const [device, setDevice] = useGetDevice(
+    deviceId,
+    getDeviceById(devices, deviceId)
+  );
   const [run, pending] = useActionLock();
   const deviceRef = useRef(device);
   deviceRef.current = device;
+  const homeyDeviceRef = useRef(null);
+  if (device?.id && typeof device.makeCapabilityInstance === "function") {
+    homeyDeviceRef.current = device;
+  }
 
   const capsKey = useMemo(() => {
     if (!device?.capabilities?.length) return "";
@@ -38,14 +46,15 @@ export const useLiveHeatPump = (deviceId) => {
   }, [device]);
 
   useEffect(() => {
-    if (!device || !capsKey) return undefined;
+    const homeyDevice = homeyDeviceRef.current;
+    if (!homeyDevice || !capsKey) return undefined;
 
     const tracked = TRACKED_CAPS.filter((cap) =>
-      device.capabilities.includes(cap)
+      homeyDevice.capabilities.includes(cap)
     );
 
     const unsubs = tracked.map((capability) =>
-      subscribeDeviceCapability(device, capability, (value) => {
+      subscribeDeviceCapability(homeyDevice, capability, (value) => {
         setDevice((current) =>
           current
             ? updateCapabilityOnDevice(current, capability, value)
