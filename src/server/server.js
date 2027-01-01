@@ -9,6 +9,7 @@ import { registerWeatherRoutes } from "./routes/weather.js";
 import { registerDeparturesRoutes } from "./routes/departures.js";
 import { registerBriefingRoutes } from "./routes/briefing.js";
 import { registerMusicRoutes } from "./routes/music.js";
+import { connectMusicAssistantSocket } from "./musicAssistantSocket.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,6 +20,8 @@ loadEnv({
 const app = express();
 const port = Number(process.env.PORT) || 80;
 const buildDir = path.resolve(__dirname, "../../build");
+
+app.use(express.json());
 
 // Optional legacy YR HTML proxy (not used by current forecast fetch).
 app.use(
@@ -48,4 +51,5 @@ if (fs.existsSync(buildDir)) {
 
 app.listen(port, () => {
   console.log(`Homey dashboard listening on port ${port}`);
+  connectMusicAssistantSocket();
 });

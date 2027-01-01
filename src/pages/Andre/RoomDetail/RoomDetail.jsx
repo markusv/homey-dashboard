@@ -6,8 +6,7 @@ import React, {
   ViewTransition,
 } from "react";
 import { SlButton } from "@shoelace-style/shoelace/dist/react";
-import { useGetDevice } from "../../../components/Devices/helpers/useGetDevice";
-import { useMakeCapabilityInstance } from "../../../components/Devices/helpers/useMakeCapabilityInstance";
+import { useMusicSpeaker } from "../../../components/Devices/Speakers/hooks/useMusicSpeakers";
 import { useLiveRoomLights } from "../hooks/useLiveRoomLights";
 import { useLiveRoomBlinds } from "../hooks/useLiveRoomBlinds";
 import { useLiveAirQuality } from "../hooks/useLiveAirQuality";
@@ -48,10 +47,8 @@ export const RoomDetail = ({ room, devices, zones, onBack }) => {
     readings,
     overallStatus,
   } = useLiveAirQuality(devices, room);
-  const [speaker, setSpeaker] = useGetDevice(room.speakerDeviceId);
-  useMakeCapabilityInstance(speaker, setSpeaker, "speaker_playing");
-  const musicPlaying =
-    speaker?.capabilitiesObj?.speaker_playing?.value === true;
+  const speaker = useMusicSpeaker(room.speakerDeviceId);
+  const musicPlaying = speaker?.playing === true;
   const showMusicArt = activeTab === ROOM_TAB.MUSIC && Boolean(musicArtUrl);
 
   const changeTab = (nextTab) => {

@@ -1,3 +1,5 @@
+import { pickQueuePlaylist } from "./pickQueuePlaylist.js";
+
 const DEFAULT_MUSIC_ASSISTANT_URL = "http://192.168.68.82:8095";
 const FAVORITES_TIMEOUT_MS = 10_000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -141,12 +143,7 @@ export const mapQueueItem = (item, baseUrl, index) => {
   return {
     ...mapped,
     image: mapped.image || queueImage,
-    index:
-      typeof item?.sort_index === "number"
-        ? item.sort_index
-        : typeof item?.index === "number" && item.index > 0
-          ? item.index
-          : index,
+    index,
     queueItemId: item?.queue_item_id,
   };
 };
@@ -459,17 +456,20 @@ export const fetchQueuePlayback = async ({
     baseUrl,
     token,
   });
-  const playlist = mapQueuePlaylist(queue, baseUrl);
-
-  if (playlist) {
+  const sourcePlaylist = mapQueuePlaylist(queue, baseUrl);
+  if (sourcePlaylist) {
     const tracks = await getPlaylistTracks({
-      itemId: playlist.id,
-      provider: playlist.description,
+      itemId: sourcePlaylist.id,
+      provider: sourcePlaylist.description,
       fetchImpl,
       baseUrl,
       token,
     });
-    const playback = { tracks, playlist, listKind: "playlist" };
+    const playback = {
+      tracks,
+      playlist: sourcePlaylist,
+      listKind: "playlist",
+    };
     queuePlaybackCache.set(queueId, { playback, fetchedAt: Date.now() });
     return playback;
   }
@@ -480,9 +480,80 @@ export const fetchQueuePlayback = async ({
     baseUrl,
     token,
   });
+  const inferredPlaylist = await inferQueuePlaylist({
+    queue,
+    queueTracks: tracks,
+    fetchImpl,
+    baseUrl,
+    token,
+  });
+
+  if (inferredPlaylist) {
+    const playlistTracks = await getPlaylistTracks({
+      itemId: inferredPlaylist.id,
+      provider: inferredPlaylist.description,
+      fetchImpl,
+      baseUrl,
+      token,
+    });
+    const playback = {
+      tracks: playlistTracks,
+      playlist: inferredPlaylist,
+      listKind: "playlist",
+    };
+    queuePlaybackCache.set(queueId, { playback, fetchedAt: Date.now() });
+    return playback;
+  }
+
   const playback = { tracks, playlist: null, listKind: "queue" };
   queuePlaybackCache.set(queueId, { playback, fetchedAt: Date.now() });
   return playback;
+};
+
+const inferQueuePlaylist = async ({
+  queue,
+  queueTracks,
+  fetchImpl,
+  baseUrl,
+  token,
+}) => {
+  try {
+    const favorites = await getFavoritePlaylists({
+      fetchImpl,
+      baseUrl,
+      token,
+    });
+    const playlists = [];
+    for (const playlist of favorites.filter(
+      (item) => item.mediaType === "playlist"
+    )) {
+      try {
+        const tracks = await getPlaylistTracks({
+          itemId: playlist.id,
+          provider: playlist.description,
+          fetchImpl,
+          baseUrl,
+          token,
+        });
+        playlists.push({ playlist, tracks });
+      } catch {
+        // Skip a favorite playlist that cannot be read.
+      }
+    }
+
+    const current = mapQueueItem(queue?.current_item, baseUrl, 0);
+    return pickQueuePlaylist({
+      queueTracks,
+      currentTrackName: current?.name,
+      playlists,
+    });
+  } catch (error) {
+    console.warn(
+      "[music] Could not infer the active playlist from the queue:",
+      error.message || error
+    );
+    return undefined;
+  }
 };
 
 export const getQueuePlayback = async ({ queueId, ...options } = {}) => {
@@ -508,32 +579,8 @@ export const getQueuePlayback = async ({ queueId, ...options } = {}) => {
   }
 };
 
-export const playQueueIndex = async ({
-  queueId,
-  index,
-  fetchImpl = fetch,
-  baseUrl = musicAssistantBaseUrl(),
-  token = musicAssistantToken(),
-} = {}) => {
-  if (!queueId) {
-    const error = new Error("Missing queue id");
-    error.status = 400;
-    throw error;
-  }
-
-  if (!Number.isInteger(index) || index < 0) {
-    const error = new Error("Missing queue index");
-    error.status = 400;
-    throw error;
-  }
-
-  await musicAssistantRequest({
-    command: "player_queues/play_index",
-    args: { queue_id: queueId, index },
-    fetchImpl,
-    baseUrl,
-    token,
-  });
+export const clearQueueCaches = (queueId) => {
+  if (!queueId) return;
   queueCache.delete(queueId);
   queuePlaybackCache.delete(queueId);
 };

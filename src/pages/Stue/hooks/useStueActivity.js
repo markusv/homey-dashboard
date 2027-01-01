@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ROBOROCK_LIVE_CAPABILITY_IDS } from "../../../components/Devices/Roborock/constants";
 import { isRoborockRunning } from "../../../components/Devices/Roborock/helpers/getRoborockVisualState";
 import { KITCHEN_SPEAKER_ID } from "../../../components/Devices/Speakers/Speakers.constants";
+import { useMusicSpeaker } from "../../../components/Devices/Speakers/hooks/useMusicSpeakers";
 import { ROBOROCK_STUE_DEVICE_ID } from "../../../constants";
 import { pickStueActivity } from "../helpers/pickStueActivity";
-
-const SPEAKER_PLAYING_CAPABILITY_IDS = ["speaker_playing"];
 
 const useLiveCapabilityValues = (device, capabilityIds) => {
   const [values, setValues] = useState();
@@ -66,17 +65,13 @@ const stamp = (active, previous) => {
 export const useStueActivity = (devices) => {
   const list = Array.isArray(devices) ? devices : Object.values(devices || {});
   const robot = list.find((device) => device?.id === ROBOROCK_STUE_DEVICE_ID);
-  const kitchen = list.find((device) => device?.id === KITCHEN_SPEAKER_ID);
+  const kitchen = useMusicSpeaker(KITCHEN_SPEAKER_ID);
   const robotValues = useLiveCapabilityValues(
     robot,
     ROBOROCK_LIVE_CAPABILITY_IDS
   );
-  const speakerValues = useLiveCapabilityValues(
-    kitchen,
-    SPEAKER_PLAYING_CAPABILITY_IDS
-  );
   const robotRunning = isRoborockRunning(asDevice(robotValues));
-  const speakerPlaying = speakerValues?.speaker_playing === true;
+  const speakerPlaying = kitchen?.playing === true;
   const startedAtRef = useRef({ roborock: 0, kitchen: 0 });
   startedAtRef.current = {
     roborock: stamp(robotRunning, startedAtRef.current.roborock),

@@ -1,49 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { getVolumeFromDevice } from "../helpers/getVolumeFromDevice";
-import { useMakeCapabilityInstance } from "../../helpers/useMakeCapabilityInstance";
 import { useDebounce } from "../../../../helpers/useDebounce";
-import { getHomey } from "../../../../helpers/getHomey";
+import { sendMusicSpeakerCommand } from "../../Speakers/hooks/useMusicSpeakers";
 
-export const useVolume = (sonosKitchen) => {
-  const [volume, setVolume] = useState(getVolumeFromDevice(sonosKitchen));
-
-  useMakeCapabilityInstance(
-    sonosKitchen,
-    (newDevice) => {
-      const newVolume =
-        (newDevice?.capabilitiesObj?.["volume_set"]?.value ?? 0) * 100;
-      setVolume(newVolume);
-    },
-    "volume_set"
-  );
-
+export const useVolume = (speaker) => {
+  const [volume, setVolume] = useState(speaker?.volume ?? 0);
   const debouncedVolume = useDebounce(volume, 750);
-  const deviceRef = useRef(sonosKitchen);
+  const speakerRef = useRef(speaker);
   const userAdjusted = useRef(false);
-  deviceRef.current = sonosKitchen;
+  speakerRef.current = speaker;
 
   useEffect(() => {
-    const device = deviceRef.current;
-    if (!device || !userAdjusted.current) return undefined;
+    if (userAdjusted.current) return;
+    setVolume(speaker?.volume ?? 0);
+  }, [speaker?.id, speaker?.volume]);
 
-    let cancelled = false;
-    const writeVolume = async () => {
-      try {
-        const homeyApi = await getHomey();
-        await homeyApi.devices.setCapabilityValue({
-          deviceId: device.id,
-          capabilityId: "volume_set",
-          value: debouncedVolume / 100,
-        });
-      } catch {
-        // Homey rejects the write when the speaker is offline.
-      }
-      if (cancelled) return;
-    };
-    writeVolume();
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    const current = speakerRef.current;
+    if (!current?.id || !userAdjusted.current) return undefined;
+
+    sendMusicSpeakerCommand(
+      current.id,
+      "volume",
+      Number(debouncedVolume)
+    ).catch(() => {});
+    return undefined;
   }, [debouncedVolume]);
 
   return [

@@ -1,9 +1,6 @@
 import React, { useEffect, useState, ViewTransition } from "react";
-import { useGetDevice } from "../helpers/useGetDevice";
-import { useMakeCapabilityInstance } from "../helpers/useMakeCapabilityInstance";
-import { getHomey } from "../../../helpers/getHomey";
-import { getDeviceAlbumArtUrl } from "../Sonos/helpers/getDeviceAlbumArtUrl";
-import { getSpeakerShareName } from "./Speakers.helpers";
+import { getSpeakerAlbumArtUrl, getSpeakerShareName } from "./Speakers.helpers";
+import { useMusicSpeaker } from "./hooks/useMusicSpeakers";
 import "./speakers.css";
 
 const SpeakerRow = ({
@@ -14,19 +11,12 @@ const SpeakerRow = ({
   shareDeviceId,
   shareCoverUrl,
 }) => {
-  const [device, setDevice] = useGetDevice(deviceId);
+  const live = useMusicSpeaker(deviceId) || speaker;
   const [coverFailed, setCoverFailed] = useState(false);
-  useMakeCapabilityInstance(device, setDevice, "speaker_playing");
-  useMakeCapabilityInstance(device, setDevice, "speaker_track");
-  useMakeCapabilityInstance(device, setDevice, "speaker_artist");
-
-  const live = device || speaker;
   const name = live?.name || fallbackName || "Høyttaler";
-  const track = live?.capabilitiesObj?.speaker_track?.value;
-  const artist = live?.capabilitiesObj?.speaker_artist?.value;
-  const isPlaying = live?.capabilitiesObj?.speaker_playing?.value === true;
-  const trackName = typeof track === "string" ? track.trim() : "";
-  const artistName = typeof artist === "string" ? artist.trim() : "";
+  const trackName = typeof live?.track === "string" ? live.track.trim() : "";
+  const artistName = typeof live?.artist === "string" ? live.artist.trim() : "";
+  const isPlaying = live?.playing === true;
   const nowPlaying = trackName
     ? artistName
       ? `${trackName} — ${artistName}`
@@ -34,8 +24,7 @@ const SpeakerRow = ({
     : "Ingen avspilling";
   const shareThisRow = shareDeviceId === deviceId;
   const coverUrl =
-    getDeviceAlbumArtUrl(live, trackName) ||
-    (shareThisRow ? shareCoverUrl : null);
+    getSpeakerAlbumArtUrl(live) || (shareThisRow ? shareCoverUrl : null);
   const showArt =
     Boolean(coverUrl) &&
     !coverFailed &&
@@ -50,25 +39,6 @@ const SpeakerRow = ({
   useEffect(() => {
     setCoverFailed(false);
   }, [coverUrl, trackName]);
-
-  useEffect(() => {
-    if (!deviceId || track === undefined) return undefined;
-    let cancelled = false;
-    const refresh = async () => {
-      try {
-        const homeyApi = await getHomey();
-        const fresh = await homeyApi.devices.getDevice({ id: deviceId });
-        if (cancelled || !fresh) return;
-        setDevice(fresh);
-      } catch {
-        // Ignore transient Homey errors while artwork refreshes.
-      }
-    };
-    refresh();
-    return () => {
-      cancelled = true;
-    };
-  }, [deviceId, track, setDevice]);
 
   const art = showArt ? (
     <img

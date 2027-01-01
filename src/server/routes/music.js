@@ -1,22 +1,21 @@
-import { getHomey } from "../homeyClient.js";
 import {
+  clearQueueCaches,
   getFavoritePlaylists,
   getPlaylistTracks,
   getQueuePlayback,
-  playQueueIndex,
 } from "../musicAssistant.js";
+import {
+  connectMusicAssistantSocket,
+  getDashboardSpeakers,
+  runSpeakerCommand,
+  sendMusicAssistantCommand,
+  subscribeDashboardSpeakers,
+} from "../musicAssistantSocket.js";
 
-const getSpeakerQueueId = async (deviceId) => {
-  const homey = await getHomey();
-  const device = await homey.devices.getDevice({ id: deviceId });
-  const queueId = device?.data?.id;
-  if (!queueId) {
-    const error = new Error("Speaker has no Music Assistant queue");
-    error.status = 404;
-    throw error;
-  }
-  return String(queueId);
-};
+const readPlayerId = (req) =>
+  String(
+    req.query.playerId || req.query.deviceId || req.body?.playerId || ""
+  ).trim();
 
 export const getMusicFavorites = async (_req, res) => {
   try {
@@ -63,10 +62,63 @@ export const getMusicPlaylistTracks = async (req, res) => {
   }
 };
 
-export const getMusicQueue = async (req, res) => {
-  const deviceId = String(req.query.deviceId || "").trim();
+export const getMusicSpeakers = (_req, res) => {
+  connectMusicAssistantSocket();
+  res.set("cache-control", "no-store");
+  res.json({ speakers: getDashboardSpeakers() });
+};
 
-  if (!deviceId) {
+export const streamMusicSpeakers = (req, res) => {
+  connectMusicAssistantSocket();
+  res.set({
+    "cache-control": "no-store",
+    "content-type": "text/event-stream",
+    connection: "keep-alive",
+  });
+  res.flushHeaders?.();
+  res.write(
+    `data: ${JSON.stringify({ speakers: getDashboardSpeakers() })}\n\n`
+  );
+
+  const unsubscribe = subscribeDashboardSpeakers((speakers) => {
+    res.write(`data: ${JSON.stringify({ speakers })}\n\n`);
+  });
+
+  req.on("close", unsubscribe);
+};
+
+export const postMusicSpeakerCommand = async (req, res) => {
+  const playerId = readPlayerId(req);
+  const action = String(req.body?.action || req.query.action || "").trim();
+  const value = req.body?.value ?? req.query.value;
+
+  if (!playerId || !action) {
+    res.set("cache-control", "no-store");
+    res.status(400).json({
+      error: "music_assistant_speaker_command_failed",
+      message: "Missing speaker id or action",
+    });
+    return;
+  }
+
+  try {
+    await runSpeakerCommand(playerId, action, value);
+    res.set("cache-control", "no-store");
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("[music]", error);
+    res.set("cache-control", "no-store");
+    res.status(error.status || 502).json({
+      error: "music_assistant_speaker_command_failed",
+      message: error.message || String(error),
+    });
+  }
+};
+
+export const getMusicQueue = async (req, res) => {
+  const playerId = readPlayerId(req);
+
+  if (!playerId) {
     res.set("cache-control", "no-store");
     res.status(400).json({
       error: "music_assistant_queue_failed",
@@ -77,8 +129,7 @@ export const getMusicQueue = async (req, res) => {
   }
 
   try {
-    const queueId = await getSpeakerQueueId(deviceId);
-    const playback = await getQueuePlayback({ queueId });
+    const playback = await getQueuePlayback({ queueId: playerId });
     res.set("cache-control", "no-store");
     res.json(playback);
   } catch (error) {
@@ -95,21 +146,28 @@ export const getMusicQueue = async (req, res) => {
 };
 
 export const playMusicQueueIndex = async (req, res) => {
-  const deviceId = String(req.query.deviceId || "").trim();
-  const index = Number(req.query.index);
+  const playerId = readPlayerId(req);
+  const queueItemId = String(
+    req.query.queueItemId || req.body?.queueItemId || ""
+  ).trim();
+  const index = Number(req.query.index ?? req.body?.index);
+  const playTarget = queueItemId || index;
 
-  if (!deviceId || !Number.isInteger(index) || index < 0) {
+  if (!playerId || (!queueItemId && (!Number.isInteger(index) || index < 0))) {
     res.set("cache-control", "no-store");
     res.status(400).json({
       error: "music_assistant_queue_play_failed",
-      message: "Missing speaker id or queue index",
+      message: "Missing speaker id or queue item",
     });
     return;
   }
 
   try {
-    const queueId = await getSpeakerQueueId(deviceId);
-    await playQueueIndex({ queueId, index });
+    await sendMusicAssistantCommand("player_queues/play_index", {
+      queue_id: playerId,
+      index: playTarget,
+    });
+    clearQueueCaches(playerId);
     res.set("cache-control", "no-store");
     res.json({ ok: true });
   } catch (error) {
@@ -125,6 +183,9 @@ export const playMusicQueueIndex = async (req, res) => {
 export const registerMusicRoutes = (app) => {
   app.get("/api/read/music/favorites", getMusicFavorites);
   app.get("/api/read/music/playlist-tracks", getMusicPlaylistTracks);
+  app.get("/api/read/music/speakers", getMusicSpeakers);
+  app.get("/api/read/music/speakers/events", streamMusicSpeakers);
+  app.post("/api/music/speakers/command", postMusicSpeakerCommand);
   app.get("/api/read/music/queue", getMusicQueue);
   app.post("/api/music/queue/play", playMusicQueueIndex);
 };

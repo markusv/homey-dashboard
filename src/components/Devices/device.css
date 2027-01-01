@@ -50,7 +50,8 @@
   color: var(--sl-color-neutral-1000);
 }
 
-.device-vacuum-icon {
+.device-vacuum-icon,
+.device-speaker-icon {
   width: 100%;
   height: 100%;
   display: block;

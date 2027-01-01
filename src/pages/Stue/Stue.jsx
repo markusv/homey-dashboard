@@ -114,11 +114,7 @@ export const Stue = () => {
           <div className="focus-area">
             {focusElement && focusElement.render(clearFocus)}
             {!focusElement && activityVisible && (
-              <StueActivityFocus
-                activityId={activityId}
-                devices={devices}
-                onClose={clearFocus}
-              />
+              <StueActivityFocus activityId={activityId} onClose={clearFocus} />
             )}
             {!focusElement && !activityVisible && (
               <Focus onSetFocus={onSetFocus} />
@@ -127,7 +123,7 @@ export const Stue = () => {
         </div>
         <div className="second-row">
           <Dishwasher onClick={onSetFocus} />
-          <Speakers onClick={onSetFocus} devices={devices} />
+          <Speakers onClick={onSetFocus} />
           <Rullegardiner />
           <Markise onClick={onSetFocus} />
           <Roborock onClick={onSetFocus} />

@@ -1,3 +1,9 @@
+import {
+  ADRIAN_SPEAKER_ID,
+  FABIAN_SPEAKER_ID,
+  HOVEDBAD_SPEAKER_ID,
+} from "../../components/Devices/Speakers/Speakers.constants";
+
 /**
  * Data-driven room config for the 2nd-floor hallway dashboard.
  * Homey is source of truth for lights and blinds (via homeyZoneId) and capabilities.
@@ -17,7 +23,7 @@
  *
  * Room card actions (overview):
  * - Lights / blinds: auto when Homey finds devices in the zone
- * - Speaker / vacuum: when speakerDeviceId / vacuumDeviceId is set
+ * - Speaker / vacuum: when speakerDeviceId / vacuumDeviceId is set. speakerDeviceId is the Music Assistant player id.
  * - Flows: only entries with showOnRoomCard: true
  */
 
@@ -82,7 +88,7 @@ export const rooms = [
       "1e3c4b2c-539a-45dd-b873-b10d60af89f8",
       "6f6f9699-91c0-46d9-9642-8ab05fd9be3b",
     ],
-    speakerDeviceId: "6852855c-2496-497b-85ac-016ab8779c32",
+    speakerDeviceId: ADRIAN_SPEAKER_ID,
     flows: [
       {
         id: "649d042a-4bf9-4a73-976b-ccced03b5a61",
@@ -102,7 +108,7 @@ export const rooms = [
       "1f130830-581d-43e4-ba67-5b1a4d2ec2bc",
       "8d468312-7022-4ee1-8359-6d175d6c6543",
     ],
-    speakerDeviceId: "1e988d65-cad6-4360-b13e-494786a69b94",
+    speakerDeviceId: FABIAN_SPEAKER_ID,
     flows: [
       {
         id: "4c0a1930-cdf3-489e-87d7-d14f3b62d419",
@@ -120,6 +126,7 @@ export const rooms = [
     primaryLightDeviceId: "1068b237-3368-4052-b544-9f8a5d189592", // Hovedsoverom taklys (Hue)
     fanDeviceId: "09c1dc9e-baea-4416-801f-728533e015bc", // Hovedsoverom vifte
     vacuumDeviceId: "36b2f0df-c217-4f45-92a5-c15d3d5dd34b",
+    speakerDeviceId: HOVEDBAD_SPEAKER_ID, // Hovedbad, midlertidig i Hovedsoverom
     includeChildZoneLights: true,
     excludedLightDeviceIds: [
       "1a1c7e48-f46a-4dfe-bb2e-ee9ba7d5c6e5", // Dimmer Taklys Hovedsoverom (Hue styrer)

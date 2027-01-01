@@ -1,6 +1,5 @@
 import { use } from "react";
-import { getHomey } from "../../../../helpers/getHomey";
-import { getMusicAssistantPlayRequest } from "../Speakers.helpers";
+import { sendMusicSpeakerCommand } from "./useMusicSpeakers";
 
 export const MUSIC_FAVORITES_REFRESH_MS = 5 * 60 * 1000;
 
@@ -57,11 +56,15 @@ export const prefetchMusicAssistantFavorites = () => {
 export const useGetMusicAssistantFavorites = () =>
   use(getMusicAssistantFavoritesResource());
 
-export const playMusicAssistantFavorite = async (deviceId, item) => {
-  const homeyApi = await getHomey();
-  const request = getMusicAssistantPlayRequest(deviceId, item);
-  await homeyApi.flow.runFlowCardAction({
-    uri: "homey:manager:flow",
-    ...request,
+export const playMusicAssistantFavorite = async (
+  playerId,
+  item,
+  shuffle,
+  startItem
+) => {
+  await sendMusicSpeakerCommand(playerId, "play_media", {
+    uri: item?.uri,
+    ...(typeof shuffle === "boolean" ? { shuffle } : {}),
+    ...(startItem ? { startItem } : {}),
   });
 };

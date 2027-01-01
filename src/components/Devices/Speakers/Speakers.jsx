@@ -1,20 +1,16 @@
-import { Icon } from "../components/Icon";
 import React from "react";
-import { getMusicSpeakers } from "./Speakers.helpers";
 import { SpeakersFocus } from "./SpeakersFocus";
+import { SpeakerIcon } from "./SpeakerIcon/SpeakerIcon";
 import "./speakers.css";
 
-export const Speakers = ({ onClick, devices }) => {
-  const speakers = getMusicSpeakers(devices);
-  const tileDevice = speakers[0];
-
+export const Speakers = ({ onClick }) => {
   const onDeviceClick = () => {
     if (!onClick) return;
     onClick(
       {
         id: "speakers",
         render: (close) => {
-          return <SpeakersFocus close={close} devices={devices} />;
+          return <SpeakersFocus close={close} />;
         },
       },
       false
@@ -23,7 +19,9 @@ export const Speakers = ({ onClick, devices }) => {
 
   return (
     <div className="device" onClick={onDeviceClick}>
-      <Icon homeyDevice={tileDevice} />
+      <div className="device-icon device-icon--glyph">
+        <SpeakerIcon className="device-speaker-icon" />
+      </div>
       <div className="device-content">Høyttalere</div>
     </div>
   );

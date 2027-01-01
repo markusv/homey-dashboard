@@ -7,28 +7,22 @@ import React, {
   ViewTransition,
 } from "react";
 import classNames from "classnames";
-import { useGetDevice } from "../../../../components/Devices/helpers/useGetDevice";
-import { useMakeCapabilityInstance } from "../../../../components/Devices/helpers/useMakeCapabilityInstance";
 import { SonosFocus } from "../../../../components/Devices/Sonos/SonosFocus";
-import { AudioProSpeakerFocus } from "../../../../components/Devices/AudioProSpeaker/AudioProSpeakerFocus";
 import { MusicAssistantFavorites } from "../../../../components/Devices/Speakers/MusicAssistantFavorites";
-import { SPEAKER_KIND } from "../../../../components/Devices/Speakers/Speakers.constants";
-import { getSpeakerKind } from "../../../../components/Devices/Speakers/Speakers.helpers";
-import { getDeviceAlbumArtUrl } from "../../../../components/Devices/Sonos/helpers/getDeviceAlbumArtUrl";
+import { getSpeakerAlbumArtUrl } from "../../../../components/Devices/Speakers/Speakers.helpers";
 import {
   playMusicAssistantFavorite,
   prefetchMusicAssistantFavorites,
 } from "../../../../components/Devices/Speakers/hooks/useGetMusicAssistantFavorites";
-import { getHomey } from "../../../../helpers/getHomey";
+import { useMusicSpeaker } from "../../../../components/Devices/Speakers/hooks/useMusicSpeakers";
 import { useActionLock } from "../../hooks/useActionLock";
 import { getMusicStartView } from "./helpers/getMusicStartView";
 import { isPlaylistFavorite } from "./helpers/isPlaylistFavorite";
 import { MUSIC_TRANSITION, MUSIC_VIEW } from "./MusicTab.constants";
 import { PlaylistDetail } from "./PlaylistDetail/PlaylistDetail";
 import { SpeakerQueue } from "./SpeakerQueue/SpeakerQueue";
-import { playSpeakerQueueIndex } from "./hooks/useSpeakerQueue";
+import { playSpeakerQueueTrack } from "./hooks/useSpeakerQueue";
 import "../../../../components/Devices/Sonos/sonos.css";
-import "../../../../components/Devices/AudioProSpeaker/audiopro.css";
 
 const musicViewTransition = {
   enter: {
@@ -52,11 +46,11 @@ const MusicPane = ({ view, children }) => (
   </ViewTransition>
 );
 
-const MiniPlayer = ({ device, onOpen }) => {
-  const track = device?.capabilitiesObj?.speaker_track?.value;
-  const artist = device?.capabilitiesObj?.speaker_artist?.value;
-  const trackName = typeof track === "string" ? track.trim() : "";
-  const coverUrl = getDeviceAlbumArtUrl(device, trackName);
+const MiniPlayer = ({ speaker, onOpen }) => {
+  const trackName =
+    typeof speaker?.track === "string" ? speaker.track.trim() : "";
+  const artist = speaker?.artist;
+  const coverUrl = getSpeakerAlbumArtUrl(speaker);
   if (!trackName) return null;
 
   return (
@@ -84,32 +78,26 @@ const MiniPlayer = ({ device, onOpen }) => {
 };
 
 export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
-  const [device, setDevice] = useGetDevice(deviceId);
-  useMakeCapabilityInstance(device, setDevice, "speaker_playing");
-  useMakeCapabilityInstance(device, setDevice, "speaker_track");
-  useMakeCapabilityInstance(device, setDevice, "speaker_artist");
-
+  const speaker = useMusicSpeaker(deviceId);
   const [view, setView] = useState();
   const [playlist, setPlaylist] = useState();
   const [playError, setPlayError] = useState();
   const [run, pending] = useActionLock();
 
-  const track = device?.capabilitiesObj?.speaker_track?.value;
-  const artist = device?.capabilitiesObj?.speaker_artist?.value;
-  const isPlaying = device?.capabilitiesObj?.speaker_playing?.value === true;
-  const trackName = typeof track === "string" ? track.trim() : "";
+  const trackName =
+    typeof speaker?.track === "string" ? speaker.track.trim() : "";
+  const artist = speaker?.artist;
+  const isPlaying = speaker?.playing === true;
   const nowPlaying = useMemo(
     () => ({ trackName, artist }),
     [trackName, artist]
   );
-  const isCapabilitySpeaker = device?.capabilities?.includes("speaker_playing");
-  const hasLibrary = getSpeakerKind(device) === SPEAKER_KIND.MUSIC_ASSISTANT;
   const startView = getMusicStartView({ trackName, isPlaying });
-  const activeView = view || (device ? startView : undefined);
+  const activeView = view || (speaker ? startView : undefined);
 
   useEffect(() => {
-    if (hasLibrary) prefetchMusicAssistantFavorites();
-  }, [hasLibrary]);
+    prefetchMusicAssistantFavorites();
+  }, []);
 
   useEffect(() => {
     if (!onPlayerArtChange) return undefined;
@@ -137,32 +125,38 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
       }
     });
 
-  const playPlaylist = (shuffle) =>
+  const playPlaylist = (shuffle, startItem) =>
     run(async () => {
       if (!playlist) return;
       setPlayError(undefined);
       try {
-        if (shuffle) {
-          const homeyApi = await getHomey();
-          await homeyApi.devices.setCapabilityValue({
-            deviceId,
-            capabilityId: "speaker_shuffle",
-            value: true,
-          });
-        }
-        await playMusicAssistantFavorite(deviceId, playlist);
+        await playMusicAssistantFavorite(
+          deviceId,
+          playlist,
+          shuffle,
+          startItem
+        );
         navigate(MUSIC_VIEW.PLAYER, MUSIC_TRANSITION.BACK);
       } catch (caught) {
         setPlayError(String(caught?.message || "Kunne ikke starte avspilling"));
       }
     });
 
-  const playListedTrack = (track) =>
+  const playListedTrack = (track, activePlaylist) =>
     run(async () => {
       setPlayError(undefined);
       try {
-        if (typeof track?.index === "number") {
-          await playSpeakerQueueIndex(deviceId, track.index);
+        if (activePlaylist?.uri && track?.uri) {
+          await playMusicAssistantFavorite(
+            deviceId,
+            activePlaylist,
+            undefined,
+            track.uri
+          );
+          return;
+        }
+        if (track?.queueItemId || typeof track?.index === "number") {
+          await playSpeakerQueueTrack(deviceId, track);
           return;
         }
         await playMusicAssistantFavorite(deviceId, track);
@@ -173,16 +167,8 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
 
   if (!deviceId) return null;
 
-  if (!device || !activeView) {
+  if (!speaker || !activeView) {
     return <div className="andre-temp-status">Laster høyttaler…</div>;
-  }
-
-  if (!isCapabilitySpeaker) {
-    return (
-      <div className="andre-audiopro">
-        <AudioProSpeakerFocus audioProDevice={device} />
-      </div>
-    );
   }
 
   return (
@@ -222,30 +208,25 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
           <div className="andre-music-player">
             <SonosFocus
               deviceId={deviceId}
-              device={device}
               embedded
-              title={device.name}
+              title={speaker.name}
               onBackgroundUrlChange={onPlayerArtChange}
             />
-            {hasLibrary ? (
-              <>
-                <button
-                  type="button"
-                  className="andre-music-favorites-button"
-                  onClick={() =>
-                    navigate(MUSIC_VIEW.FAVORITES, MUSIC_TRANSITION.FORWARD)
-                  }
-                >
-                  Favoritter
-                </button>
-                <SpeakerQueue
-                  deviceId={deviceId}
-                  nowPlaying={nowPlaying}
-                  pending={pending}
-                  onPlayTrack={playListedTrack}
-                />
-              </>
-            ) : null}
+            <button
+              type="button"
+              className="andre-music-favorites-button"
+              onClick={() =>
+                navigate(MUSIC_VIEW.FAVORITES, MUSIC_TRANSITION.FORWARD)
+              }
+            >
+              Favoritter
+            </button>
+            <SpeakerQueue
+              deviceId={deviceId}
+              nowPlaying={nowPlaying}
+              pending={pending}
+              onPlayTrack={playListedTrack}
+            />
           </div>
         </MusicPane>
       )}
@@ -253,7 +234,7 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
       {activeView === MUSIC_VIEW.FAVORITES && (
         <MusicPane view={MUSIC_VIEW.FAVORITES}>
           <MiniPlayer
-            device={device}
+            speaker={speaker}
             onOpen={() => navigate(MUSIC_VIEW.PLAYER, MUSIC_TRANSITION.BACK)}
           />
           {!trackName && !isPlaying ? (
@@ -282,7 +263,7 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
       {activeView === MUSIC_VIEW.PLAYLIST && (
         <MusicPane view={MUSIC_VIEW.PLAYLIST}>
           <MiniPlayer
-            device={device}
+            speaker={speaker}
             onOpen={() => navigate(MUSIC_VIEW.PLAYER, MUSIC_TRANSITION.BACK)}
           />
           <PlaylistDetail
@@ -291,7 +272,7 @@ export const MusicTab = ({ deviceId, onPlayerArtChange }) => {
             pending={pending}
             onPlayPlaylist={() => playPlaylist(false)}
             onShufflePlaylist={() => playPlaylist(true)}
-            onPlayTrack={playItem}
+            onPlayTrack={(track) => playPlaylist(false, track?.uri)}
           />
         </MusicPane>
       )}

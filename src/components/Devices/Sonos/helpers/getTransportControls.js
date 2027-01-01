@@ -1,5 +1,5 @@
-export const getTransportControls = (device) => {
-  if (!device) {
+export const getTransportControls = (speaker) => {
+  if (!speaker) {
     return {
       pending: true,
       showShuffle: false,
@@ -9,12 +9,11 @@ export const getTransportControls = (device) => {
     };
   }
 
-  const caps = device.capabilities || Object.keys(device.capabilitiesObj || {});
   return {
     pending: false,
-    showShuffle: caps.includes("speaker_shuffle"),
-    showPrev: caps.includes("speaker_prev"),
-    showNext: caps.includes("speaker_next"),
-    isPlaying: Boolean(device.capabilitiesObj?.speaker_playing?.value),
+    showShuffle: speaker.canShuffle !== false,
+    showPrev: speaker.canPrev !== false,
+    showNext: speaker.canNext !== false,
+    isPlaying: Boolean(speaker.playing),
   };
 };

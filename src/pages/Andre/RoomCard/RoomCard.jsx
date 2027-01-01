@@ -4,7 +4,10 @@ import { useMakeCapabilityInstance } from "../../../components/Devices/helpers/u
 import { getHomey } from "../../../helpers/getHomey";
 import { updateCapabilityOnDevice } from "../../../components/Devices/helpers/updateCapabolityOnDevice";
 import { triggerFlow } from "../../../components/Flows/helpers/triggerFlow";
-import { AUDIO_PRO_PLAY_MUSIC_FLOW_ID } from "../../../components/Devices/AudioProSpeaker/constants";
+import {
+  sendMusicSpeakerCommand,
+  useMusicSpeaker,
+} from "../../../components/Devices/Speakers/hooks/useMusicSpeakers";
 import { IconButton } from "../common/IconButton/IconButton";
 import { BlindIcon } from "../common/BlindIcon/BlindIcon";
 import { FanIcon } from "../common/FanIcon/FanIcon";
@@ -120,25 +123,14 @@ const FanAction = ({ deviceId, accent }) => {
 };
 
 const SpeakerAction = ({ deviceId, accent }) => {
-  const [device, setDevice] = useGetDevice(deviceId);
-  useMakeCapabilityInstance(device, setDevice, "speaker_playing");
+  const speaker = useMusicSpeaker(deviceId);
   const [run, pending] = useActionLock();
-  const isPlaying = device?.capabilitiesObj?.speaker_playing?.value === true;
-  const hasPlayback = device?.capabilities?.includes("speaker_playing");
+  const isPlaying = speaker?.playing === true;
 
   const onClick = async (event) => {
     event.stopPropagation();
     await run(async () => {
-      if (hasPlayback && device?.id) {
-        const homeyApi = await getHomey();
-        await homeyApi.devices.setCapabilityValue({
-          deviceId: device.id,
-          capabilityId: "speaker_playing",
-          value: !isPlaying,
-        });
-        return;
-      }
-      await triggerFlow(AUDIO_PRO_PLAY_MUSIC_FLOW_ID);
+      await sendMusicSpeakerCommand(deviceId, "play_pause");
     });
   };
 

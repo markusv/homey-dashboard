@@ -14,11 +14,15 @@ export const fetchSpeakerQueue = async (deviceId) => {
   };
 };
 
-export const playSpeakerQueueIndex = async (deviceId, index) => {
-  const params = new URLSearchParams({
-    deviceId,
-    index: String(index),
-  });
+export const playSpeakerQueueTrack = async (deviceId, track) => {
+  const params = new URLSearchParams({ deviceId });
+  if (track?.queueItemId) {
+    params.set("queueItemId", track.queueItemId);
+  } else if (typeof track?.index === "number") {
+    params.set("index", String(track.index));
+  } else {
+    throw new Error("Kunne ikke starte sangen");
+  }
   const response = await fetch(`/api/music/queue/play?${params}`, {
     method: "POST",
   });

@@ -30,7 +30,7 @@ export const SpeakerQueue = ({
         tracks={tracks}
         nowPlaying={nowPlaying}
         pending={pending}
-        onPlayTrack={onPlayTrack}
+        onPlayTrack={(track) => onPlayTrack(track, playlist)}
       />
     </section>
   );

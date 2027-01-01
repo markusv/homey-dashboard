@@ -8,22 +8,17 @@ import React, {
 import { flushSync } from "react-dom";
 import { FocusedElement } from "../../Focus/FocusedElement/FocusedElement";
 import { SonosFocus } from "../Sonos/SonosFocus";
-import { getHomey } from "../../../helpers/getHomey";
-import {
-  SPEAKER_KIND,
-  SPEAKERS_TRANSITION,
-  SPEAKERS_VIEW,
-} from "./Speakers.constants";
+import { SPEAKERS_TRANSITION, SPEAKERS_VIEW } from "./Speakers.constants";
 import {
   getMusicSpeakers,
-  getSpeakerKind,
+  getSpeakerAlbumArtUrl,
   getSpeakerShareName,
   getSpeakersHeaderTitle,
 } from "./Speakers.helpers";
-import { getDeviceAlbumArtUrl } from "../Sonos/helpers/getDeviceAlbumArtUrl";
 import { SpeakerList } from "./SpeakerList";
 import { MusicAssistantFavorites } from "./MusicAssistantFavorites";
 import { prefetchMusicAssistantFavorites } from "./hooks/useGetMusicAssistantFavorites";
+import { useMusicSpeakers } from "./hooks/useMusicSpeakers";
 import "./speakers.css";
 
 const speakersViewTransition = {
@@ -43,12 +38,8 @@ const SpeakersPane = ({ children }) => (
   </ViewTransition>
 );
 
-export const SpeakersFocus = ({
-  close,
-  devices: initialDevices,
-  initialDeviceId,
-}) => {
-  const [devices, setDevices] = useState(initialDevices);
+export const SpeakersFocus = ({ close, initialDeviceId }) => {
+  const speakers = getMusicSpeakers(useMusicSpeakers());
   const [view, setView] = useState(
     initialDeviceId ? SPEAKERS_VIEW.PLAYER : SPEAKERS_VIEW.LIST
   );
@@ -57,46 +48,15 @@ export const SpeakersFocus = ({
   const [playerBackgroundUrl, setPlayerBackgroundUrl] = useState();
 
   useEffect(() => {
-    let cancelled = false;
-    const refresh = async () => {
-      try {
-        const homeyApi = await getHomey();
-        const fresh = await homeyApi.devices.getDevices();
-        if (!cancelled && fresh) setDevices(fresh);
-      } catch {
-        // Keep the dashboard snapshot if Homey refresh fails.
-      }
-    };
-    refresh();
-    return () => {
-      cancelled = true;
-    };
+    prefetchMusicAssistantFavorites();
   }, []);
 
-  useEffect(() => {
-    const speakers = getMusicSpeakers(devices);
-    if (
-      speakers.some(
-        (speaker) => getSpeakerKind(speaker) === SPEAKER_KIND.MUSIC_ASSISTANT
-      )
-    ) {
-      prefetchMusicAssistantFavorites();
-    }
-  }, [devices]);
-
-  const speakers = getMusicSpeakers(devices);
   const selected = speakers.find((speaker) => speaker.id === selectedId);
-  const selectedKind = getSpeakerKind(selected);
   const selectedName = selected?.name || "Høyttaler";
   const selectedCover =
     clickedCoverUrl === null
       ? undefined
-      : clickedCoverUrl ||
-        getDeviceAlbumArtUrl(
-          selected,
-          selected?.capabilitiesObj?.speaker_track?.value
-        );
-  const hasLibrary = selectedKind === SPEAKER_KIND.MUSIC_ASSISTANT;
+      : clickedCoverUrl || getSpeakerAlbumArtUrl(selected);
   const title = getSpeakersHeaderTitle({
     view,
     selectedName,
@@ -175,23 +135,16 @@ export const SpeakersFocus = ({
             <SonosFocus
               overlay
               deviceId={selectedId}
-              device={selected}
               initialCoverUrl={selectedCover}
               artTransitionName={getSpeakerShareName("art", selectedId)}
               onBackgroundUrlChange={setPlayerBackgroundUrl}
-              onShowLibrary={
-                hasLibrary
-                  ? () =>
-                      navigate(
-                        SPEAKERS_VIEW.LIBRARY,
-                        SPEAKERS_TRANSITION.FORWARD
-                      )
-                  : undefined
+              onShowLibrary={() =>
+                navigate(SPEAKERS_VIEW.LIBRARY, SPEAKERS_TRANSITION.FORWARD)
               }
             />
           </SpeakersPane>
         ) : null}
-        {view === SPEAKERS_VIEW.LIBRARY && selectedId && hasLibrary ? (
+        {view === SPEAKERS_VIEW.LIBRARY && selectedId ? (
           <SpeakersPane>
             <MusicAssistantFavorites
               deviceId={selectedId}

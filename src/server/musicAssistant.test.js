@@ -304,7 +304,7 @@ describe("mapQueueItem", () => {
       artist: "Barnesprell",
       duration: 120,
       image: "https://example.com/cover.jpg",
-      index: 3,
+      index: 0,
       queueItemId: "q1",
     });
   });

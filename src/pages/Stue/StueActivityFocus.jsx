@@ -5,7 +5,7 @@ import { KITCHEN_SPEAKER_ID } from "../../components/Devices/Speakers/Speakers.c
 import { SpeakersFocus } from "../../components/Devices/Speakers/SpeakersFocus";
 import { STUE_ACTIVITY } from "./helpers/pickStueActivity";
 
-export const StueActivityFocus = ({ activityId, devices, onClose }) => {
+export const StueActivityFocus = ({ activityId, onClose }) => {
   if (activityId === STUE_ACTIVITY.ROBOROCK) {
     return (
       <FocusedElement
@@ -20,11 +20,7 @@ export const StueActivityFocus = ({ activityId, devices, onClose }) => {
 
   if (activityId === STUE_ACTIVITY.KITCHEN_SPEAKER) {
     return (
-      <SpeakersFocus
-        close={onClose}
-        devices={devices}
-        initialDeviceId={KITCHEN_SPEAKER_ID}
-      />
+      <SpeakersFocus close={onClose} initialDeviceId={KITCHEN_SPEAKER_ID} />
     );
   }
 
