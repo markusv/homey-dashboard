@@ -184,17 +184,7 @@ export const SonosFocus = ({
 
   if (embedded) {
     return (
-      <div className="sonos-embedded">
-        <div
-          className="sonos-embedded-background"
-          ref={containerRef}
-          style={
-            backgroundUrl
-              ? { backgroundImage: `url(${backgroundUrl})` }
-              : undefined
-          }
-          aria-hidden
-        />
+      <div className="sonos-embedded" ref={containerRef}>
         <div className="sonos-embedded-content">
           {sectionTitle ? (
             <h2 className="andre-section-title sonos-embedded-title">
